@@ -29,14 +29,14 @@
   font-size: 13px;
   color: var(--text-2);
   padding: 3px 8px;
-  border: 1px solid rgba(95, 227, 234, 0.25);
+  border: 1px solid rgba(127, 211, 220, 0.25);
   background: rgba(4, 16, 26, 0.7);
   transition: opacity 0.4s;
   user-select: none;
 }
 .lab-tag--front {
   color: var(--holo);
-  border-color: rgba(95, 227, 234, 0.55);
+  border-color: rgba(127, 211, 220, 0.55);
 }
 .lab-tag.is-away {
   opacity: 0;
@@ -89,7 +89,7 @@
 }
 .hud-plain {
   background: transparent;
-  border-color: rgba(95, 227, 234, 0.25);
+  border-color: rgba(127, 211, 220, 0.25);
   color: var(--text-2);
 }
 
@@ -142,11 +142,11 @@
 }
 .hud-project:hover,
 .hud-project:focus-visible {
-  background: rgba(95, 227, 234, 0.08);
+  background: rgba(127, 211, 220, 0.08);
   border-left-color: var(--holo-dim);
 }
 .hud-project[aria-pressed='true'] {
-  background: rgba(95, 227, 234, 0.12);
+  background: rgba(127, 211, 220, 0.12);
   border-left-color: var(--holo);
 }
 .hud-project.is-lit {
@@ -255,7 +255,7 @@
   font-size: var(--step--1);
   padding: 0.35rem 0.6rem;
   background: transparent;
-  border: 1px solid rgba(95, 227, 234, 0.3);
+  border: 1px solid rgba(127, 211, 220, 0.3);
   color: var(--text-2);
   cursor: pointer;
 }

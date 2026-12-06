@@ -455,7 +455,7 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
             )}
             {p.privateNote && <span className="private-note">{p.privateNote}</span>}
             <a className="btn btn--ember" href={p.caseUrl}>
-              Full case study →
+              Read the case study
             </a>
           </p>
         </div>

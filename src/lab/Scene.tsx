@@ -32,8 +32,8 @@ export function Scene(props: SceneProps) {
   const { projects, selected, highlighted, controlsRef, quality } = props;
   return (
     <>
-      <color attach="background" args={['#04101a']} />
-      <fog attach="fog" args={['#04101a', 20, 48]} />
+      <color attach="background" args={['#050e16']} />
+      <fog attach="fog" args={['#050e16', 20, 48]} />
       <ambientLight intensity={0.35} />
       <pointLight position={[0, 6, 0]} intensity={30} color={CYAN} distance={22} />
       <directionalLight position={[-6, 10, 8]} intensity={0.6} color="#9fdfff" />

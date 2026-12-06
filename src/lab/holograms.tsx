@@ -9,8 +9,8 @@ import * as THREE from 'three';
  * roughly a 1.6-unit box centred on its group origin.
  */
 
-export const CYAN = '#5fe3ea';
-export const EMBER = '#ff8f3f';
+export const CYAN = '#7fd3dc';
+export const EMBER = '#e0b25c';
 
 /** Brightness for the current hologram: front tier glows brighter. */
 const GlowContext = createContext(1);

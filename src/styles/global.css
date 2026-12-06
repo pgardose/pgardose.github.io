@@ -1,24 +1,36 @@
-@import '@fontsource/oxanium/latin-500.css';
-@import '@fontsource/oxanium/latin-700.css';
+@import '@fontsource/saira-semi-condensed/latin-400.css';
+@import '@fontsource/saira-semi-condensed/latin-500.css';
+@import '@fontsource/saira-semi-condensed/latin-700.css';
+@import '@fontsource/saira-semi-condensed/latin-800.css';
 @import '@fontsource/atkinson-hyperlegible/latin-400.css';
 @import '@fontsource/atkinson-hyperlegible/latin-700.css';
 @import '@fontsource/atkinson-hyperlegible/latin-400-italic.css';
 
 :root {
-  /* palette */
-  --void: #04101a;
-  --hull: #0b2230;
-  --hull-2: #0f2c3d;
-  --holo: #5fe3ea;
-  --holo-dim: #2a7f8c;
-  --holo-faint: rgba(95, 227, 234, 0.14);
-  --ember: #ff8f3f;
-  --ember-dim: #a45a24;
-  --text: #d9f3f6;
-  --text-2: #93b8c0;
+  /* palette: a chip die on a wafer */
+  --wafer: #050e16; /* page background */
+  --substrate: #0b1a26; /* die and panel surfaces */
+  --trace: #7fd3dc; /* hologram lines, links, nets */
+  --trace-dim: #23505b; /* block outlines, resting wires */
+  --trace-faint: rgba(127, 211, 220, 0.12);
+  --gold: #e0b25c; /* bond pads, selected/active, "in development", focus */
+  --gold-deep: #6d5528; /* pad borders */
+  --oxide: #8a7cf0; /* only the x-ray layer and the faint hatching inside blocks */
+  --text: #e4edf1;
+  --text-2: #8fa5b1;
+
+  /* old names, kept as aliases while the components migrate */
+  --void: var(--wafer);
+  --hull: var(--substrate);
+  --hull-2: #10222f;
+  --holo: var(--trace);
+  --holo-dim: var(--trace-dim);
+  --holo-faint: var(--trace-faint);
+  --ember: var(--gold);
+  --ember-dim: var(--gold-deep);
 
   /* type */
-  --display: 'Oxanium', 'Segoe UI', system-ui, sans-serif;
+  --display: 'Saira Semi Condensed', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
   --body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
   --step--1: 0.875rem;
   --step-0: 1.0625rem;
@@ -26,10 +38,12 @@
   --step-2: 1.75rem;
   --step-3: 2.5rem;
   --step-4: 3.5rem;
+  --name-size: clamp(3.6rem, 12.5vw, 11.5rem);
 
-  /* shape */
-  --notch: 14px;
-  --space: 1.5rem;
+  /* shape: one chamfered "pin 1" corner, only on the die, the zoom view and media frames */
+  --pin1: 22px;
+  --edge: clamp(1rem, 3vw, 2.5rem);
+  --ease-die: cubic-bezier(0.7, 0, 0.2, 1);
   color-scheme: dark;
 }
 
@@ -40,7 +54,7 @@
 }
 
 html {
-  background: var(--void);
+  background: var(--wafer);
   color: var(--text);
   font-family: var(--body);
   font-size: 100%;
@@ -59,8 +73,7 @@ h2,
 h3 {
   font-family: var(--display);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
+  line-height: 1.1;
   margin: 0;
 }
 
@@ -69,12 +82,12 @@ p {
 }
 
 a {
-  color: var(--holo);
+  color: var(--trace);
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
 }
 a:hover {
-  color: #fff;
+  color: var(--text);
 }
 
 img {
@@ -86,14 +99,13 @@ img {
 code {
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 0.9em;
-  color: var(--holo);
-  background: var(--holo-faint);
+  color: var(--trace);
+  background: var(--trace-faint);
   padding: 0.05em 0.3em;
-  border-radius: 3px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
 
@@ -111,44 +123,70 @@ code {
   left: 1rem;
   top: -4rem;
   z-index: 100;
-  background: var(--ember);
-  color: var(--void);
+  background: var(--gold);
+  color: var(--wafer);
   padding: 0.5rem 1rem;
+  font-family: var(--display);
   font-weight: 700;
 }
 .skip-link:focus {
   top: 1rem;
 }
 
-/* ---------- hologram frame: notched corners with a 1px glowing edge ---------- */
-.frame {
-  --frame-edge: rgba(95, 227, 234, 0.45);
-  --frame-fill: rgba(9, 30, 43, 0.86);
-  position: relative;
-  padding: 1.25rem 1.4rem;
-  isolation: isolate;
-  clip-path: polygon(
-    var(--notch) 0,
-    100% 0,
-    100% calc(100% - var(--notch)),
-    calc(100% - var(--notch)) 100%,
-    0 100%,
-    0 var(--notch)
-  );
-  background: var(--frame-edge);
+/* ---------- the giant split name ---------- */
+.split-name {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: var(--name-size);
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  margin: 0;
 }
-.frame::before {
+.split-name > span {
+  display: block;
+}
+.split-name .outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--trace);
+}
+
+/* ---------- pin-1 chamfer ---------- */
+/* A 1px border that follows the cut corner: the edge colour is the background,
+   the fill sits on ::before, inset by 1px with the same clip. */
+.chamfer {
+  --chamfer-edge: var(--trace-dim);
+  --chamfer-fill: var(--substrate);
+  position: relative;
+  isolation: isolate;
+  clip-path: polygon(var(--pin1) 0, 100% 0, 100% 100%, 0 100%, 0 var(--pin1));
+  background: var(--chamfer-edge);
+}
+.chamfer::before {
   content: '';
   position: absolute;
   inset: 1px;
   z-index: -1;
-  background:
-    linear-gradient(180deg, rgba(95, 227, 234, 0.07), transparent 40%),
-    var(--frame-fill);
-  clip-path: inherit;
+  background: var(--chamfer-fill);
+  clip-path: polygon(calc(var(--pin1) - 0.4px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--pin1) - 0.4px));
 }
+
+/* ---------- square panel ---------- */
+.frame {
+  --frame-edge: var(--trace-dim);
+  --frame-fill: rgba(11, 26, 38, 0.88);
+  position: relative;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--frame-edge);
+  background: var(--frame-fill);
+}
+.frame--gold,
 .frame--ember {
-  --frame-edge: rgba(255, 143, 63, 0.55);
+  --frame-edge: var(--gold-deep);
+}
+
+/* faint oxide hatching, used inside blocks */
+.hatch {
+  background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgba(138, 124, 240, 0.07) 7px 8px);
 }
 
 /* ---------- small parts ---------- */
@@ -165,20 +203,23 @@ code {
   font-weight: 500;
   font-size: var(--step--1);
   line-height: 1;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--holo-dim);
-  color: var(--holo);
-  background: rgba(95, 227, 234, 0.06);
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--trace-dim);
+  color: var(--text-2);
+  background: rgba(7, 18, 28, 0.9);
   white-space: nowrap;
 }
 button.chip {
   cursor: pointer;
 }
-button.chip:hover,
+button.chip:hover {
+  color: var(--text);
+  border-color: var(--trace);
+}
 button.chip[aria-pressed='true'] {
-  border-color: var(--ember);
-  color: var(--ember);
-  background: rgba(255, 143, 63, 0.08);
+  color: var(--wafer);
+  background: var(--gold);
+  border-color: var(--gold);
 }
 
 .btn {
@@ -187,71 +228,125 @@ button.chip[aria-pressed='true'] {
   gap: 0.45rem;
   font-family: var(--display);
   font-weight: 700;
-  font-size: var(--step--1);
-  letter-spacing: 0.02em;
-  padding: 0.6rem 0.95rem;
+  font-size: 0.9375rem;
+  line-height: 1;
+  padding: 0.7rem 1rem;
   color: var(--text);
-  background: rgba(95, 227, 234, 0.08);
-  border: 1px solid var(--holo-dim);
+  background: transparent;
+  border: 1px solid var(--trace-dim);
   text-decoration: none;
   cursor: pointer;
   transition:
     border-color 0.15s,
     color 0.15s,
-    background 0.15s;
+    background-color 0.15s;
 }
 .btn:hover {
-  border-color: var(--holo);
-  color: #fff;
-  background: rgba(95, 227, 234, 0.16);
+  border-color: var(--trace);
+  color: var(--text);
 }
+.btn--gold,
 .btn--ember {
-  border-color: var(--ember-dim);
-  color: var(--ember);
-  background: rgba(255, 143, 63, 0.08);
+  color: var(--wafer);
+  background: var(--gold);
+  border-color: var(--gold);
 }
+.btn--gold:hover,
 .btn--ember:hover {
-  border-color: var(--ember);
-  color: #fff;
-  background: rgba(255, 143, 63, 0.18);
+  color: var(--wafer);
+  background: #ecc57a;
+  border-color: #ecc57a;
 }
 .btn.is-placeholder {
   border-style: dashed;
   color: var(--text-2);
+  background: transparent;
+  border-color: var(--trace-dim);
 }
-.placeholder-tag {
-  font-family: var(--body);
-  font-weight: 400;
-  font-size: 0.75em;
-  color: var(--ember);
+
+/* bond pads: contact links on the die edge */
+.pads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pad {
+  position: relative;
+  display: inline-block;
+  font: 700 0.9375rem/1 var(--display);
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  text-decoration: none;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--gold-deep);
+  background: rgba(224, 178, 92, 0.07);
+}
+.pad::before {
+  /* bond wire up to the die edge */
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: var(--bond, 1.4rem);
+  background: var(--gold);
+  opacity: 0.7;
+  transform-origin: bottom;
+}
+.pad:hover,
+.pad:focus-visible {
+  background: var(--gold);
+  color: var(--wafer);
+  border-color: var(--gold);
+}
+.pad.is-placeholder {
+  border-style: dashed;
+  color: var(--text-2);
+  background: transparent;
+  border-color: var(--text-2);
+}
+.pad.is-placeholder::before {
+  background: var(--text-2);
+}
+.pad.is-placeholder:hover,
+.pad.is-placeholder:focus-visible {
+  color: var(--text);
+  background: transparent;
 }
 
 .placeholder {
-  border: 1px dashed var(--ember-dim);
-  color: var(--ember);
+  border: 1px dashed var(--gold-deep);
+  color: var(--text-2);
   padding: 0.6rem 0.8rem;
-  font-style: italic;
 }
 
 .status {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--ember);
+  color: var(--gold);
   font-family: var(--display);
   font-weight: 500;
   font-size: var(--step--1);
 }
 .status::before {
   content: '';
-  width: 0.5rem;
-  height: 0.5rem;
+  flex: none;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--ember);
-  box-shadow: 0 0 10px var(--ember);
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+  animation: blink 1.6s steps(2) infinite;
 }
-.status time {
-  color: var(--text-2);
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
 }
 
 .media {
@@ -259,38 +354,44 @@ button.chip[aria-pressed='true'] {
   width: 100%;
   object-fit: cover;
   object-position: top left;
-  border: 1px solid var(--holo-dim);
-  background: var(--hull);
+  background: var(--substrate);
 }
 .media-placeholder {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   display: grid;
   place-items: center;
   text-align: center;
-  padding: 1rem;
-  border: 1px dashed var(--ember-dim);
+  padding: 1.5rem;
   color: var(--text-2);
-  font-size: var(--step--1);
+  font: 500 1rem var(--display);
   background:
-    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(255, 143, 63, 0.04) 10px 20px),
-    var(--hull);
+    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(224, 178, 92, 0.05) 10px 20px),
+    rgba(5, 14, 22, 0.6);
+}
+/* chamfered media frame: wrap an image, video or placeholder in .media-frame */
+.media-frame {
+  --chamfer-edge: var(--gold-deep);
+  --chamfer-fill: var(--wafer);
+  padding: 1px;
+}
+.media-frame > * {
+  clip-path: polygon(calc(var(--pin1) - 0.4px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--pin1) - 0.4px));
 }
 
 .label {
   font-family: var(--display);
   font-weight: 500;
-  color: var(--holo);
-  font-size: var(--step--1);
+  color: var(--gold);
+  font-size: 0.9375rem;
   margin: 0 0 0.2rem;
 }
 
-/* ---------- the flat holographic view's background: a still, slow grid ---------- */
+/* ---------- pages other than home: a quiet wafer with a faint routing grid ---------- */
 .flat-bg {
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(95, 227, 234, 0.16), transparent 70%),
-    linear-gradient(rgba(95, 227, 234, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(90deg, rgba(95, 227, 234, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
-    var(--void);
+    linear-gradient(rgba(35, 80, 91, 0.22) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(35, 80, 91, 0.22) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--wafer);
   background-attachment: fixed;
 }
 

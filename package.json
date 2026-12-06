@@ -12,7 +12,7 @@
   "dependencies": {
     "@astrojs/react": "^7.1.9",
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
-    "@fontsource/oxanium": "^5.3.1",
+    "@fontsource/saira-semi-condensed": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",

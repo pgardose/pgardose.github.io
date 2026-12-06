@@ -19,6 +19,12 @@ npm run preview  # serve dist/
   - Add screenshots: put images in `src/assets/projects/<slug>/` and list them under `screenshots:`.
 - `src/lab/`: the 3D lab (scene, holograms, HUD). It is loaded with a dynamic import only when the browser gets the 3D view.
 
+## Performance
+
+The lab adapts to the device: drei's `PerformanceMonitor` lowers render resolution, MSAA, bloom detail and decorative effects when the frame rate drops, and raises them again when there is headroom. Software WebGL renderers start at the lightest setting. If a device is still too slow at the lightest setting, the lab offers the plain view.
+
+To profile, open `/?labdebug` and the renderer state is available in the console as `window.__pgLab` (for example `__pgLab.gl.info`).
+
 ## Fallback rules
 
 The flat view is shown when the screen is phone-sized, `prefers-reduced-motion` is set, WebGL is missing or fails, or the visitor chose "Plain view" (remembered in localStorage).

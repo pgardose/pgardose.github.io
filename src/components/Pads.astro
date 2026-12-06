@@ -1,0 +1,30 @@
+---
+/** Contact links as gold bond pads. The résumé is a dashed pad until profile.resume is set. */
+import { contactLinks } from '../data/profile';
+
+interface Props {
+  label?: string;
+  class?: string;
+}
+const { label = 'Résumé and contact', class: cls } = Astro.props;
+const pads = contactLinks();
+---
+
+<nav aria-label={label} class:list={['pads-nav', cls]}>
+  <ul class="pads">
+    {
+      pads.map((l, i) => (
+        <li>
+          <a
+            class:list={['pad', l.placeholder && 'is-placeholder']}
+            href={l.href}
+            style={`--i: ${i}`}
+            {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
+          >
+            {l.placeholder ? `${l.label} (coming soon)` : l.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

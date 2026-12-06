@@ -1,80 +1,91 @@
 ---
+/** Header for the inner pages: a slim strip of the die, with the same bond pads as the home page. */
 import { profile } from '../data/profile';
-import ContactBar from './ContactBar.astro';
+import Pads from './Pads.astro';
 
 interface Props {
-  /** On the home page the name is the h1. */
-  home?: boolean;
+  current?: 'about' | 'projects';
 }
-const { home = false } = Astro.props;
+const { current } = Astro.props;
+const [line1, line2] = profile.nameLines;
 ---
 
-<header class="site-header">
-  <div class="id">
-    {
-      home ? (
-        <h1 class="name">{profile.name}</h1>
-      ) : (
-        <a class="name" href="/">
-          {profile.name}
-        </a>
-      )
-    }
-    <p class="headline">{profile.headline}</p>
+<header class="site-header chamfer">
+  <div class="row">
+    <Pads />
+    <nav class="site-nav" aria-label="Site">
+      <a href="/#projects" aria-current={current === 'projects' ? 'page' : undefined}>Projects</a>
+      <a href="/about/" aria-current={current === 'about' ? 'page' : undefined}>About</a>
+    </nav>
   </div>
-  <nav aria-label="Site">
-    <a href="/#projects">Projects</a>
-    <a href="/about/">About</a>
-  </nav>
-  <ContactBar class="contacts" />
+  <a class="home" href="/" aria-label={`${profile.name}, home`}>
+    <span class="mini-name"><span>{line1}</span> <span class="outline">{line2}</span></span>
+    <span class="headline">{profile.headline}</span>
+  </a>
 </header>
 
 <style>
   .site-header {
+    --chamfer-edge: var(--trace-dim);
+    margin: var(--edge) var(--edge) 0;
+    padding: 1.4rem clamp(1.2rem, 4vw, 4rem) 1.5rem;
+    background: rgba(11, 26, 38, 0.72);
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 1rem 2rem;
-    align-items: end;
-    padding: 2rem clamp(1rem, 4vw, 3rem) 1.5rem;
-    border-bottom: 1px solid var(--holo-faint);
+    gap: 1.5rem;
   }
-  .name {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: var(--step-2);
-    line-height: 1.1;
-    color: var(--text);
-    text-decoration: none;
-    margin: 0;
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
   }
-  a.name:hover {
-    color: var(--holo);
-  }
-  .headline {
-    margin: 0.35rem 0 0;
-    color: var(--holo);
-    font-family: var(--display);
-    font-weight: 500;
-  }
-  nav {
+  .site-nav {
     display: flex;
     gap: 1.25rem;
-    font-family: var(--display);
-    font-weight: 500;
+    margin-left: auto;
+    font: 500 0.9375rem var(--display);
   }
-  nav a {
+  .site-nav a {
     color: var(--text-2);
     text-decoration: none;
   }
-  nav a:hover {
-    color: var(--holo);
+  .site-nav a:hover,
+  .site-nav a[aria-current='page'] {
+    color: var(--trace);
   }
-  .contacts {
-    grid-column: 1 / -1;
+  .home {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem 1.5rem;
+    text-decoration: none;
+    justify-self: start;
   }
-  @media (max-width: 640px) {
+  .mini-name {
+    font: 800 clamp(1.8rem, 3.6vw, 2.6rem) / 0.95 var(--display);
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .mini-name .outline {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--trace);
+  }
+  .home:hover .mini-name > span:first-child {
+    color: var(--trace);
+  }
+  .headline {
+    font: 500 1.0625rem var(--display);
+    color: var(--trace);
+  }
+  @media (max-width: 520px) {
     .site-header {
-      grid-template-columns: 1fr;
+      padding-inline: 1rem;
+    }
+    .row :global(.pads-nav) {
+      width: 100%;
+    }
+    .site-nav {
+      margin-left: 0;
     }
   }
 </style>

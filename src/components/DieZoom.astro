@@ -1,0 +1,328 @@
+---
+/**
+ * Die zoom: clicking a floorplan block expands this overlay from the block's
+ * rect to the full viewport. On phones it is a bottom sheet instead. Each
+ * project's content is rendered here at build time into a <template>.
+ */
+import type { PanelProject } from '../lab/types';
+
+interface Props {
+  projects: PanelProject[];
+}
+const { projects } = Astro.props;
+const longDate = (iso: string) =>
+  new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+
+{
+  projects.map((p) => (
+    <template id={`zoom-${p.slug}`}>
+      <h2 id="zoom-h" class="zoom-title">
+        {p.title}
+      </h2>
+      {p.status && (
+        <p class="status">
+          {p.status}
+          {p.updated && `, updated ${longDate(p.updated)}`}
+        </p>
+      )}
+      <div class="zoom-grid">
+        <div>
+          <p class="lede">{p.pitch}</p>
+          <dl>
+            <dt>My role</dt>
+            <dd>{p.role}</dd>
+            <dt>The hard part</dt>
+            <dd>{p.hardPart}</dd>
+            <dt>Built with</dt>
+            <dd>{p.stack.join(', ')}</dd>
+          </dl>
+          <p class="zoom-links">
+            <a class="btn btn--gold" href={p.caseUrl}>
+              Read the case study
+            </a>
+            {p.repo && (
+              <a class="btn" href={p.repo} target="_blank" rel="noopener">
+                Code on GitHub
+              </a>
+            )}
+            {p.privateNote && <span class="private">{p.privateNote}</span>}
+          </p>
+        </div>
+        <div class="chamfer media-frame">
+          {p.video ? (
+            <video class="media" src={p.video} poster={p.poster?.src} muted loop playsinline controls preload="none" data-autoplay aria-label={`${p.title} demo video`} />
+          ) : p.poster ? (
+            <img class="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} decoding="async" />
+          ) : (
+            <div class="media-placeholder">Demo video coming soon</div>
+          )}
+        </div>
+      </div>
+    </template>
+  ))
+}
+
+<div class="zoom-backdrop" id="zoom-backdrop" hidden></div>
+<div class="zoom chamfer hatch" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoom-h" hidden>
+  <div class="zoom-inner">
+    <button type="button" class="btn zoom-close" id="zoom-close">Close</button>
+    <div id="zoom-body"></div>
+  </div>
+</div>
+
+<script>
+  const zoom = document.getElementById('zoom')!;
+  const body = document.getElementById('zoom-body')!;
+  const closeBtn = document.getElementById('zoom-close') as HTMLButtonElement;
+  const main = document.getElementById('main');
+  const backdrop = document.getElementById('zoom-backdrop')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const sheet = matchMedia('(max-width: 760px)');
+  const DURATION = 450;
+
+  let opener: HTMLElement | null = null;
+  let closing = 0;
+
+  const setRect = (r: { top: number; left: number; width: number; height: number }) =>
+    Object.assign(zoom.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
+  const clearRect = () => Object.assign(zoom.style, { top: '', left: '', width: '', height: '' });
+  const announce = (open: boolean) => window.dispatchEvent(new CustomEvent('die:zoom', { detail: { open } }));
+  const animated = () => !reduced.matches;
+
+  function open(slug: string, from: HTMLElement) {
+    const tpl = document.getElementById(`zoom-${slug}`) as HTMLTemplateElement | null;
+    if (!tpl) return false;
+    clearTimeout(closing);
+    opener = from;
+    body.replaceChildren(tpl.content.cloneNode(true));
+    zoom.classList.toggle('is-sheet', sheet.matches);
+    zoom.classList.remove('open');
+    zoom.style.transition = 'none';
+    if (sheet.matches) clearRect();
+    else setRect(from.getBoundingClientRect());
+    zoom.hidden = false;
+    backdrop.hidden = !sheet.matches;
+    (zoom.querySelector('.zoom-inner') as HTMLElement).scrollTop = 0;
+    document.documentElement.classList.add('zoom-locked');
+    main?.setAttribute('inert', '');
+    announce(true);
+    // let the start rect paint, then expand
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        zoom.style.transition = '';
+        if (!sheet.matches) setRect({ top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
+        zoom.classList.add('open');
+        closeBtn.focus({ preventScroll: true });
+        if (animated()) {
+          const v = zoom.querySelector<HTMLVideoElement>('video[data-autoplay]');
+          v?.play().catch(() => {});
+        }
+      }),
+    );
+    return true;
+  }
+
+  function close() {
+    if (zoom.hidden || !opener) return;
+    const back = opener;
+    zoom.classList.remove('open');
+    if (!zoom.classList.contains('is-sheet')) setRect(back.getBoundingClientRect());
+    const done = () => {
+      zoom.hidden = true;
+      backdrop.hidden = true;
+      body.replaceChildren();
+      clearRect();
+      document.documentElement.classList.remove('zoom-locked');
+      main?.removeAttribute('inert');
+      announce(false);
+      back.focus({ preventScroll: true });
+    };
+    // focus returns once the background is interactive again
+    if (animated()) closing = window.setTimeout(done, DURATION + 20);
+    else done();
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('#floor .blk').forEach((blk) => {
+    blk.setAttribute('aria-haspopup', 'dialog');
+    blk.addEventListener('click', (e) => {
+      // let new-tab and modified clicks follow the link to the case study
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (open(blk.dataset.slug!, blk)) e.preventDefault();
+    });
+  });
+  closeBtn.addEventListener('click', close);
+  backdrop.addEventListener('click', close);
+
+  document.addEventListener('keydown', (e) => {
+    if (zoom.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const focusable = [...zoom.querySelectorAll<HTMLElement>('button, a[href], video[controls], [tabindex]:not([tabindex="-1"])')].filter(
+      (el) => el.offsetParent !== null,
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!zoom.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (zoom.hidden || zoom.classList.contains('is-sheet')) return;
+    zoom.style.transition = 'none';
+    setRect({ top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
+  });
+</script>
+
+<style>
+  :global(html.zoom-locked) {
+    overflow: hidden;
+  }
+  .zoom {
+    --chamfer-edge: var(--gold);
+    position: fixed;
+    z-index: 50;
+    background-color: var(--substrate);
+    overflow: hidden;
+    transition:
+      top 0.45s var(--ease-die),
+      left 0.45s var(--ease-die),
+      width 0.45s var(--ease-die),
+      height 0.45s var(--ease-die);
+  }
+  .zoom[hidden],
+  .zoom-backdrop[hidden] {
+    display: none;
+  }
+  .zoom-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: rgba(5, 14, 22, 0.72);
+  }
+  .zoom-inner {
+    position: relative;
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: clamp(1.5rem, 5vw, 5rem);
+    opacity: 0;
+    transition: opacity 0.25s 0.3s;
+  }
+  .zoom.open .zoom-inner {
+    opacity: 1;
+  }
+  .zoom-close {
+    position: absolute;
+    top: 1.2rem;
+    right: 1.2rem;
+    z-index: 2;
+    background: var(--substrate);
+  }
+
+  .zoom :global(.zoom-title) {
+    font: 800 clamp(3.5rem, 11vw, 9rem) / 0.88 var(--display);
+    letter-spacing: -0.02em;
+    margin: 0 0 1.25rem;
+    padding-right: 5rem;
+  }
+  .zoom :global(.status) {
+    margin: 0 0 1.5rem;
+  }
+  .zoom :global(.zoom-grid) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: start;
+    margin-top: 1rem;
+  }
+  .zoom :global(.lede) {
+    font: 500 clamp(1.25rem, 2.2vw, 1.7rem) / 1.3 var(--display);
+    color: var(--trace);
+    max-width: 34ch;
+    margin: 0 0 2.5rem;
+  }
+  .zoom :global(dl) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 60ch);
+    gap: 1rem 2.5rem;
+    margin: 0 0 2.5rem;
+  }
+  .zoom :global(dt) {
+    font: 500 0.9375rem var(--display);
+    color: var(--gold);
+  }
+  .zoom :global(dd) {
+    margin: 0;
+    color: var(--text-2);
+  }
+  .zoom :global(.zoom-links) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+  }
+  .zoom :global(.private) {
+    font: 500 0.9375rem var(--display);
+    color: var(--text-2);
+    border: 1px dashed var(--gold-deep);
+    padding: 0.6rem 0.8rem;
+  }
+
+  /* ---- phones: a bottom sheet ---- */
+  .zoom.is-sheet {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 86vh;
+    height: 86dvh;
+    transform: translateY(100%);
+    transition: transform 0.45s var(--ease-die);
+  }
+  .zoom.is-sheet.open {
+    transform: none;
+  }
+  .zoom.is-sheet .zoom-inner {
+    padding: 1.5rem 1.1rem calc(2rem + env(safe-area-inset-bottom));
+    transition-delay: 0.15s;
+  }
+  .zoom.is-sheet .zoom-close {
+    top: 0.9rem;
+    right: 0.9rem;
+  }
+  .zoom.is-sheet :global(.zoom-title) {
+    font-size: clamp(2.6rem, 13vw, 4rem);
+    margin-top: 1.4rem;
+  }
+
+  @media (max-width: 860px) {
+    .zoom :global(.zoom-grid) {
+      grid-template-columns: 1fr;
+    }
+    .zoom :global(dl) {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+    }
+    .zoom :global(dd) {
+      margin-bottom: 0.8rem;
+    }
+    .zoom :global(.lede) {
+      margin-bottom: 1.75rem;
+    }
+  }
+</style>

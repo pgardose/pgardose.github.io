@@ -1,6 +1,9 @@
 ---
 import '../styles/global.css';
 import { profile } from '../data/profile';
+// the hero's faces, preloaded so the giant name doesn't reflow when they arrive
+import saira800 from '@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-800-normal.woff2?url';
+import saira500 from '@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-500-normal.woff2?url';
 
 interface Props {
   title?: string;
@@ -24,7 +27,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#04101a" />
+    <link rel="preload" href={saira800} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={saira500} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#050e16" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -50,6 +55,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             else if (reduced && pref !== 'lab') reason = 'reduced-motion';
             root.dataset.view = reason ? 'plain' : 'lab';
             root.dataset.reason = reason;
+            // The die's boot sequence plays once per visit, never under reduced motion.
+            var booted = false;
+            try {
+              booted = sessionStorage.getItem('pg-booted') === '1';
+            } catch (e) {}
+            root.dataset.boot = reduced || booted ? 'done' : 'run';
             root.dataset.labCapable = webgl ? 'yes' : 'no';
           })();
         </script>

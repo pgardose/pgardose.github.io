@@ -4,6 +4,7 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
 import { getProjects, formatDate, isoDate, type ProjectEntry } from '../../data/projects';
+import { netsForStack } from '../../data/tech';
 
 export async function getStaticPaths() {
   const projects = await getProjects();
@@ -23,170 +24,185 @@ const { entry, prev, next } = Astro.props;
 const d = entry.data;
 const { Content } = await render(entry);
 const [hero, ...rest] = d.screenshots;
+const nets = netsForStack(d.stack);
 ---
 
 <Base title={d.title} description={d.pitch}>
-  <SiteHeader />
+  <SiteHeader current="projects" />
   <main id="main" class="case">
-    <p class="crumbs"><a href="/#projects">All projects</a></p>
+    <article class="block-sec sheet" aria-labelledby="sheet-h">
+      <p class="crumbs"><a href="/#projects">All projects</a></p>
 
-    <header class="case-head">
-      <h1>{d.title}</h1>
-      {
-        d.status && (
-          <p class="status">
-            <span>{d.status}{d.updated && <Fragment>, last updated <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time></Fragment>}</span>
-          </p>
-        )
-      }
-      <p class="pitch">{d.pitch}</p>
-    </header>
-
-    <div class="case-hero">
-      {
-        d.video ? (
-          <video class="media" src={d.video} muted loop playsinline controls preload="metadata" aria-label={`${d.title} demo video`} />
-        ) : hero ? (
-          <figure>
-            <Image class="media media--contain" src={hero.src} alt={hero.alt} widths={[640, 960, 1440]} sizes="(max-width: 1100px) 100vw, 1100px" loading="eager" />
-            {hero.caption && <figcaption>{hero.caption}</figcaption>}
-          </figure>
-        ) : (
-          <div class="media-placeholder">Demo video coming soon</div>
-        )
-      }
-    </div>
-
-    <div class="case-grid">
-      <aside class="facts frame" aria-label="Project facts">
+      <header class="sheet-head">
         <div>
-          <p class="label">My role</p>
-          <p>{d.role}</p>
+          <h1 id="sheet-h" class="sheet-title">{d.title}</h1>
+          {
+            d.status && (
+              <p class="status">
+                {d.status}
+                {d.updated && (
+                  <Fragment>
+                    , last updated <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time>
+                  </Fragment>
+                )}
+              </p>
+            )
+          }
+          <p class="lede">{d.pitch}</p>
         </div>
-        {
-          d.team && (
-            <div>
-              <p class="label">Team</p>
-              <p>{d.team}</p>
-            </div>
-          )
-        }
-        <div>
-          <p class="label">The hard part</p>
-          <p>{d.hardPart}</p>
-        </div>
-        <div>
-          <p class="label">Stack</p>
-          <ul class="chips">{d.stack.map((s) => <li class="chip">{s}</li>)}</ul>
-        </div>
-        <div class="fact-links">
-          {d.repo && <a class="btn" href={d.repo} target="_blank" rel="noopener">Code on GitHub</a>}
-          {d.privateNote && <p class="private">{d.privateNote}</p>}
-        </div>
-      </aside>
-
-      <article class="prose">
-        <Content />
-      </article>
-    </div>
-
-    {
-      rest.length > 0 && (
-        <section class="gallery" aria-labelledby="shots-h">
-          <h2 id="shots-h">More screenshots</h2>
-          <div class="shots">
-            {rest.map((s) => (
-              <figure>
-                <Image class="media media--contain" src={s.src} alt={s.alt} widths={[480, 960]} sizes="(max-width: 700px) 100vw, 540px" />
-                {s.caption && <figcaption>{s.caption}</figcaption>}
-              </figure>
-            ))}
+        <dl class="spec" aria-label="Specifications">
+          <div>
+            <dt>My role</dt>
+            <dd>{d.role}</dd>
           </div>
-        </section>
-      )
-    }
+          {
+            d.team && (
+              <div>
+                <dt>Team</dt>
+                <dd>{d.team}</dd>
+              </div>
+            )
+          }
+          <div>
+            <dt>The hard part</dt>
+            <dd>{d.hardPart}</dd>
+          </div>
+          <div>
+            <dt>Built with</dt>
+            <dd>{d.stack.join(', ')}</dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd>
+              {d.repo && <a href={d.repo} target="_blank" rel="noopener">Code on GitHub</a>}
+              {d.privateNote && <span>{d.privateNote}</span>}
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      <figure class="hero">
+        <div class="chamfer media-frame">
+          {
+            d.video ? (
+              <video class="media" src={d.video} muted loop playsinline controls preload="metadata" aria-label={`${d.title} demo video`} />
+            ) : hero ? (
+              <Image class="media media--contain" src={hero.src} alt={hero.alt} widths={[640, 960, 1440]} sizes="(max-width: 1200px) 100vw, 1200px" loading="eager" />
+            ) : (
+              <div class="media-placeholder">Demo video coming soon</div>
+            )
+          }
+        </div>
+        {!d.video && hero?.caption && <figcaption>{hero.caption}</figcaption>}
+      </figure>
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      {
+        rest.length > 0 && (
+          <section class="gallery" aria-labelledby="shots-h">
+            <h2 id="shots-h">More screenshots</h2>
+            <div class="shots">
+              {rest.map((s) => (
+                <figure>
+                  <div class="chamfer media-frame">
+                    <Image class="media media--contain" src={s.src} alt={s.alt} widths={[480, 960]} sizes="(max-width: 700px) 100vw, 560px" />
+                  </div>
+                  {s.caption && <figcaption>{s.caption}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      <p class="nets">Nets on this block: {nets.join(', ')}</p>
+    </article>
 
     <nav class="pager" aria-label="Other projects">
-      {prev ? <a class="btn" href={`/projects/${prev.id}/`}>← {prev.data.title}</a> : <span />}
-      {next && <a class="btn" href={`/projects/${next.id}/`}>{next.data.title} →</a>}
+      {prev ? <a class="btn" href={`/projects/${prev.id}/`}>Previous: {prev.data.title}</a> : <span />}
+      {next && <a class="btn" href={`/projects/${next.id}/`}>Next: {next.data.title}</a>}
     </nav>
   </main>
 </Base>
 
 <style>
   .case {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 1.5rem clamp(1rem, 4vw, 3rem) 4rem;
+    padding-top: var(--edge);
+  }
+  .sheet {
+    counter-reset: section figure;
   }
   .crumbs {
-    font-family: var(--display);
-    font-size: var(--step--1);
+    font: 500 0.9375rem var(--display);
+    margin: 0 0 2rem;
   }
-  .case-head {
-    margin: 1rem 0 1.75rem;
+  .sheet-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 2rem clamp(2rem, 5vw, 5rem);
+    align-items: start;
+    margin-bottom: 3rem;
   }
-  h1 {
-    font-size: clamp(var(--step-3), 6vw, var(--step-4));
-    margin-bottom: 0.5rem;
+  .sheet-title {
+    font: 800 clamp(3.4rem, 9vw, 8rem) / 0.88 var(--display);
+    letter-spacing: -0.02em;
+    margin: 0 0 1.25rem;
   }
-  .pitch {
-    font-size: var(--step-1);
-    line-height: 1.4;
-    max-width: 46ch;
-    margin-top: 0.75rem;
+  .status {
+    margin: 0 0 1.25rem;
   }
-  .case-hero {
-    margin-bottom: 2.5rem;
+  .status time {
+    color: var(--text-2);
+  }
+  .lede {
+    font: 500 clamp(1.25rem, 2.2vw, 1.7rem) / 1.3 var(--display);
+    color: var(--trace);
+    max-width: 34ch;
+    margin: 0;
+  }
+  .spec dd span {
+    display: block;
   }
   figure {
     margin: 0;
   }
+  .hero {
+    margin: 0 0 3.5rem;
+  }
   figcaption {
     color: var(--text-2);
     font-size: var(--step--1);
-    margin-top: 0.5rem;
+    margin-top: 0.6rem;
+  }
+  /* numbered like a datasheet's figures */
+  figure:has(figcaption) {
+    counter-increment: figure;
+  }
+  figcaption::before {
+    content: 'Figure ' counter(figure) '. ';
+    font-family: var(--display);
+    font-weight: 500;
+    color: var(--gold);
   }
   :global(.media--contain) {
     aspect-ratio: auto;
     object-fit: contain;
   }
-  .case-grid {
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 2.5rem;
-    align-items: start;
-  }
-  .facts {
-    display: grid;
-    gap: 1rem;
-    position: sticky;
-    top: 1.5rem;
-  }
-  .facts p {
-    margin: 0;
-  }
-  .facts p:not(.label) {
-    color: var(--text-2);
-  }
-  .fact-links {
-    display: grid;
-    gap: 0.5rem;
-    justify-items: start;
-  }
-  .private {
-    font-family: var(--display);
-    color: var(--ember) !important;
-    border: 1px dashed var(--ember-dim);
-    padding: 0.55rem 0.8rem;
-  }
   .prose {
     max-width: 68ch;
   }
   .prose :global(h2) {
+    counter-increment: section;
     font-size: var(--step-2);
-    margin: 2.25rem 0 0.75rem;
-    color: var(--holo);
+    margin: 2.5rem 0 0.75rem;
+  }
+  .prose :global(h2)::before {
+    content: counter(section) '  ';
+    color: var(--gold);
+    white-space: pre;
   }
   .prose :global(h2:first-child) {
     margin-top: 0;
@@ -200,10 +216,14 @@ const [hero, ...rest] = d.screenshots;
     margin-bottom: 0.45em;
   }
   .prose :global(li::marker) {
-    color: var(--holo-dim);
+    color: var(--trace-dim);
   }
   .prose :global(strong) {
-    color: #fff;
+    color: var(--text);
+  }
+  .prose :global(p),
+  .prose :global(li) {
+    color: #c3d2d9;
   }
   .gallery {
     margin-top: 3.5rem;
@@ -215,22 +235,25 @@ const [hero, ...rest] = d.screenshots;
   .shots {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-    gap: 1.5rem;
+    gap: 2rem 1.5rem;
+  }
+  .nets {
+    margin: 3rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--trace-dim);
+    font: 500 0.9375rem var(--display);
+    color: var(--text-2);
   }
   .pager {
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 1rem;
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--holo-faint);
+    margin: 0 var(--edge) calc(var(--edge) * 2);
   }
-  @media (max-width: 820px) {
-    .case-grid {
+  @media (max-width: 860px) {
+    .sheet-head {
       grid-template-columns: 1fr;
-    }
-    .facts {
-      position: static;
     }
   }
 </style>

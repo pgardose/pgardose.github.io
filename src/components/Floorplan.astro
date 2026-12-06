@@ -1,0 +1,367 @@
+---
+import type { PanelProject } from '../lab/types';
+import { allNets } from '../data/tech';
+
+interface Props {
+  projects: PanelProject[];
+}
+const { projects } = Astro.props;
+const nets = allNets(projects);
+
+/** The first front-tier project is the core block; other front-tier projects are mid blocks, back tier are peripherals. */
+const coreSlug = projects.find((p) => p.tier === 'front')?.slug;
+const sizeOf = (p: PanelProject) => (p.slug === coreSlug ? 'core' : p.tier === 'front' ? 'mid' : 'per');
+const shortDate = (iso: string) =>
+  new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+
+<section class="block-sec" id="projects" aria-labelledby="projects-h">
+  <h2 class="sec-h" id="projects-h">Projects</h2>
+  <p class="sec-p">
+    Each block is a project. Open one to see how it works, or pick a technology below to route it to every project that uses it.
+  </p>
+
+  <div class="floor-wrap" id="floor-wrap">
+    <svg class="routes" id="routes" aria-hidden="true"></svg>
+    <ul class="floor" id="floor">
+      {
+        projects.map((p) => {
+          const size = sizeOf(p);
+          return (
+            <li class:list={['slot', size]}>
+              <a class:list={['blk', 'hatch', size]} href={p.caseUrl} data-slug={p.slug} data-nets={JSON.stringify(p.nets)}>
+                <span class="blk-top">
+                  {size === 'core' && p.status && (
+                    <span class="status">
+                      {p.status}
+                      {p.updated && `, updated ${shortDate(p.updated)}`}
+                    </span>
+                  )}
+                  {p.team && <span class="tag">{p.team}</span>}
+                  <h3>{p.title}</h3>
+                </span>
+                {size === 'core' && <span class="pitch">{p.pitch}</span>}
+                <span class="net">{(size === 'core' ? p.stack : p.stack.slice(0, 2)).join(', ')}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div class="pins" id="pins" role="group" aria-labelledby="pins-label">
+      <p class="pins-label" id="pins-label">Route a technology</p>
+      {
+        nets.map((n) => (
+          <button type="button" class="pin" aria-pressed="false" data-net={n}>
+            {n}
+          </button>
+        ))
+      }
+    </div>
+    <p class="visually-hidden" id="route-status" role="status"></p>
+  </div>
+</section>
+
+<script>
+  const wrap = document.getElementById('floor-wrap')!;
+  const floor = document.getElementById('floor')!;
+  const svg = document.getElementById('routes') as unknown as SVGSVGElement;
+  const pins = [...document.querySelectorAll<HTMLButtonElement>('#pins .pin')];
+  const blocks = [...floor.querySelectorAll<HTMLAnchorElement>('.blk')];
+  const status = document.getElementById('route-status')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const wide = matchMedia('(min-width: 861px)');
+  const NS = 'http://www.w3.org/2000/svg';
+  const GAP = 12;
+
+  let active: string | null = null;
+
+  function select(net: string | null) {
+    active = net;
+    for (const pin of pins) pin.setAttribute('aria-pressed', String(pin.dataset.net === net));
+    const lit: string[] = [];
+    for (const el of blocks) {
+      const uses = !!net && (JSON.parse(el.dataset.nets!) as string[]).includes(net);
+      el.classList.toggle('lit', uses);
+      el.classList.toggle('dim', !!net && !uses);
+      if (uses) lit.push(el.querySelector('h3')!.textContent!);
+    }
+    status.textContent = net ? `${net} is used by ${lit.join(', ')}.` : '';
+    route(true);
+  }
+
+  /** Is a vertical line at x, from y1 to y2, clear of every block except the target? */
+  function clear(x: number, y1: number, y2: number, except: Element, rects: Map<Element, DOMRect>) {
+    for (const [el, r] of rects) {
+      if (el === except) continue;
+      if (x > r.left - 1 && x < r.right + 1 && y2 > r.top && y1 < r.bottom) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Orthogonal traces: up from the pin to its own lane in the bus under the
+   * floor, across, then up into the block's bottom edge. A block with another
+   * block below it is reached through the gutters between blocks.
+   */
+  function route(animate: boolean) {
+    svg.replaceChildren();
+    if (!active || !wide.matches) return;
+    const pin = pins.find((p) => p.dataset.net === active);
+    if (!pin) return;
+    const w = wrap.getBoundingClientRect();
+    const rects = new Map<Element, DOMRect>();
+    for (const el of blocks) {
+      const r = el.getBoundingClientRect();
+      rects.set(el, new DOMRect(r.left - w.left, r.top - w.top, r.width, r.height));
+    }
+    const pr = pin.getBoundingClientRect();
+    const px = pr.left + pr.width / 2 - w.left;
+    const py = pr.top - w.top;
+    const floorBottom = floor.getBoundingClientRect().bottom - w.top;
+    const targets = blocks.filter((el) => el.classList.contains('lit'));
+
+    targets.forEach((el, i) => {
+      const r = rects.get(el)!;
+      const lane = floorBottom + 22 + i * 7;
+      const tx = r.left + r.width / 2 + (i % 2 ? 10 : -10);
+      let d: string;
+      if (clear(tx, r.bottom, lane, el, rects)) {
+        d = `M${px} ${py} V${lane} H${tx} V${r.bottom}`;
+      } else {
+        // a gutter next to the block that runs clear down to the bus
+        const options = [r.right + GAP / 2, r.left - GAP / 2];
+        const gx = options.find((x) => clear(x, r.bottom, lane, el, rects)) ?? options[0];
+        const hop = r.bottom + GAP / 2;
+        d = `M${px} ${py} V${lane} H${gx} V${hop} H${tx} V${r.bottom}`;
+      }
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+      const via = document.createElementNS(NS, 'rect');
+      via.setAttribute('x', String(tx - 3.5));
+      via.setAttribute('y', String(r.bottom - 3.5));
+      via.setAttribute('width', '7');
+      via.setAttribute('height', '7');
+      svg.appendChild(via);
+      if (animate && !reduced.matches) {
+        const len = path.getTotalLength();
+        path.style.strokeDasharray = `${len}`;
+        path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
+          duration: 650,
+          delay: i * 90,
+          easing: 'cubic-bezier(.6,0,.3,1)',
+          fill: 'backwards',
+        });
+        via.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: 600 + i * 90, fill: 'backwards' });
+      }
+    });
+  }
+
+  for (const pin of pins) pin.addEventListener('click', () => select(active === pin.dataset.net ? null : pin.dataset.net!));
+  new ResizeObserver(() => route(false)).observe(wrap);
+  wide.addEventListener('change', () => route(false));
+</script>
+
+<style>
+  .floor-wrap {
+    position: relative;
+  }
+  .floor {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 132px;
+    position: relative;
+    z-index: 2;
+  }
+  .slot {
+    display: grid;
+    min-width: 0;
+  }
+  .slot.core {
+    grid-column: span 4;
+    grid-row: span 2;
+  }
+  .slot.mid,
+  .slot.per {
+    grid-column: span 2;
+  }
+
+  .blk {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--trace-dim);
+    color: var(--text);
+    text-decoration: none;
+    background-color: rgba(7, 18, 28, 0.92);
+    transition:
+      border-color 0.15s,
+      background-color 0.15s,
+      opacity 0.2s;
+  }
+  /* two pin squares on the top edge */
+  .blk::before,
+  .blk::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    width: 6px;
+    height: 6px;
+    background: var(--trace-dim);
+    transition: background-color 0.15s;
+  }
+  .blk::before {
+    left: 18px;
+  }
+  .blk::after {
+    right: 18px;
+  }
+  .blk:hover,
+  .blk:focus-visible,
+  .blk.lit {
+    border-color: var(--gold);
+    background-color: rgba(30, 26, 12, 0.92);
+    color: var(--text);
+  }
+  .blk:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+  .blk:hover::before,
+  .blk:hover::after,
+  .blk:focus-visible::before,
+  .blk:focus-visible::after,
+  .blk.lit::before,
+  .blk.lit::after {
+    background: var(--gold);
+  }
+  .blk.dim {
+    opacity: 0.35;
+  }
+  .blk-top {
+    display: grid;
+    gap: 0.3rem;
+    justify-items: start;
+  }
+  .blk h3 {
+    font: 700 1.35rem/1.05 var(--display);
+    margin: 0;
+  }
+  .blk .tag {
+    font: 500 0.8125rem var(--display);
+    color: var(--text-2);
+  }
+  .pitch {
+    color: var(--text-2);
+    max-width: 44ch;
+  }
+  .net {
+    font: 500 0.875rem/1.25 var(--display);
+    color: var(--trace);
+  }
+  .blk.core {
+    padding: 1.6rem 1.8rem;
+  }
+  .blk.core .blk-top {
+    gap: 0.9rem;
+  }
+  .blk.core h3 {
+    font-size: clamp(2.6rem, 5vw, 4.2rem);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+  }
+  .blk.core .pitch {
+    font-size: 1.0625rem;
+    color: var(--text);
+  }
+
+  .pins {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 4.5rem;
+    position: relative;
+    z-index: 2;
+  }
+  .pins-label {
+    width: 100%;
+    font: 500 0.9375rem var(--display);
+    color: var(--text-2);
+    margin: 0 0 0.3rem;
+  }
+  .pin {
+    font: 500 0.875rem/1 var(--display);
+    color: var(--text-2);
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--trace-dim);
+    background: rgba(7, 18, 28, 0.9);
+    cursor: pointer;
+  }
+  .pin:hover {
+    color: var(--text);
+    border-color: var(--trace);
+  }
+  .pin:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .pin[aria-pressed='true'] {
+    color: var(--wafer);
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .routes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .routes :global(path) {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.5;
+    stroke-linejoin: miter;
+  }
+  .routes :global(rect) {
+    fill: var(--gold);
+  }
+
+  @media (max-width: 860px) {
+    .floor {
+      grid-template-columns: 1fr;
+      grid-auto-rows: auto;
+    }
+    .slot.core,
+    .slot.mid,
+    .slot.per {
+      grid-column: auto;
+      grid-row: auto;
+    }
+    .blk {
+      min-height: 120px;
+      gap: 0.8rem;
+    }
+    .pins {
+      margin-top: 2rem;
+    }
+  }
+  @media (max-width: 520px) {
+    .blk.core {
+      padding: 1.3rem 1.2rem;
+    }
+  }
+</style>

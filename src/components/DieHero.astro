@@ -1,0 +1,278 @@
+---
+import { profile } from '../data/profile';
+import Pads from './Pads.astro';
+
+interface Props {
+  blocks: number;
+  nets: number;
+}
+const { blocks, nets } = Astro.props;
+const [line1, line2] = profile.nameLines;
+---
+
+<header class="die chamfer" id="top">
+  <div class="scan" aria-hidden="true"></div>
+
+  <div class="die-top">
+    <Pads />
+    <nav class="die-nav" aria-label="Site">
+      <a href="#projects">Projects</a>
+      <a href="/about/">About</a>
+      <button type="button" class="die-lab" id="lab-switch" data-go-lab hidden>Open the 3D lab</button>
+    </nav>
+    <p class="clock">
+      {profile.location}, <b><time id="clock" data-zone={profile.clockZone}>--:--</time></b> local time
+    </p>
+  </div>
+
+  <div class="hero">
+    <p class="reason" id="flat-reason" hidden></p>
+    <h1 class="split-name">
+      <span>{line1}</span>
+      <span class="outline">{line2}</span>
+    </h1>
+    <div class="sub">
+      <div>
+        <p class="headline">{profile.headline}</p>
+        <p class="bio">{profile.bio}</p>
+        <p class="open-to">{profile.openTo}</p>
+      </div>
+      <p class="probe-hint" aria-hidden="true">Move your cursor to <b>probe the wiring</b> under the page.</p>
+    </div>
+  </div>
+
+  <div class="readouts">
+    <span>Die <b>pg-01</b>, {blocks} blocks, {nets} nets</span>
+    <span class="probe-readout" aria-hidden="true">Probe at <b id="probe-xy">0, 0 µm</b></span>
+    <span>Next tape-out: <b>a GPU, from scratch</b></span>
+  </div>
+</header>
+
+<script>
+  const clock = document.getElementById('clock') as HTMLTimeElement | null;
+  if (clock) {
+    const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: clock.dataset.zone });
+    const tick = () => {
+      const now = new Date();
+      clock.textContent = fmt.format(now);
+      clock.dateTime = now.toISOString();
+    };
+    tick();
+    setInterval(tick, 30_000);
+  }
+</script>
+
+<style>
+  .die {
+    --chamfer-edge: var(--trace-dim);
+    margin: var(--edge);
+    min-height: calc(100vh - 2 * var(--edge));
+    min-height: calc(100svh - 2 * var(--edge));
+    padding: 1.4rem clamp(1.2rem, 4vw, 4rem) 1.6rem;
+    background: rgba(11, 26, 38, 0.55);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  /* full-height layer moved with a transform, so the sweep never counts as a layout shift */
+  .scan {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .scan::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: var(--trace);
+    box-shadow: 0 0 24px 4px rgba(127, 211, 220, 0.5);
+  }
+
+  /* ---- top row: bond pads, site links, clock ---- */
+  .die-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.5rem;
+  }
+  .die-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-left: auto;
+    font: 500 0.9375rem var(--display);
+  }
+  .die-nav a {
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  .die-nav a:hover {
+    color: var(--trace);
+  }
+  .die-lab {
+    font: 700 0.9375rem/1 var(--display);
+    color: var(--trace);
+    background: transparent;
+    border: 1px solid var(--trace-dim);
+    padding: 0.6rem 0.9rem;
+    cursor: pointer;
+  }
+  .die-lab:hover {
+    border-color: var(--trace);
+    color: var(--text);
+  }
+  .clock {
+    margin: 0;
+    font: 500 0.9375rem var(--display);
+    color: var(--text-2);
+  }
+  .clock b {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* ---- hero ---- */
+  .hero {
+    align-self: center;
+    padding: clamp(2.5rem, 6vh, 4rem) 0 2rem;
+    min-width: 0;
+  }
+  .reason {
+    font: 500 0.9375rem var(--display);
+    color: var(--text-2);
+    margin: 0 0 1.25rem;
+  }
+  .sub {
+    display: grid;
+    grid-template-columns: minmax(0, 38rem) auto;
+    gap: 2rem;
+    align-items: end;
+    justify-content: space-between;
+    margin-top: 2rem;
+  }
+  .headline {
+    font: 500 clamp(1.3rem, 2.2vw, 1.75rem)/1.2 var(--display);
+    color: var(--trace);
+    margin: 0 0 0.7rem;
+  }
+  .bio {
+    margin: 0 0 0.6rem;
+    color: var(--text-2);
+    max-width: 62ch;
+  }
+  .open-to {
+    margin: 0;
+    color: var(--text);
+    max-width: 62ch;
+  }
+  .probe-hint {
+    font: 500 0.9375rem/1.4 var(--display);
+    color: var(--text-2);
+    text-align: right;
+    max-width: 18rem;
+    margin: 0;
+  }
+  .probe-hint b {
+    color: var(--gold);
+    font-weight: 500;
+  }
+
+  .readouts {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+    font: 500 0.875rem var(--display);
+    color: var(--text-2);
+    border-top: 1px solid var(--trace-dim);
+    padding-top: 0.9rem;
+  }
+  .readouts b {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* the probe is mouse-only */
+  @media not (pointer: fine) {
+    .probe-hint,
+    .probe-readout {
+      display: none;
+    }
+  }
+
+  /* ---- boot sequence: scan line, name reveal, then the bond wires ---- */
+  :global(html[data-boot='run']) .scan {
+    animation: scan 1.1s cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+  :global(html[data-boot='run']) .split-name span {
+    animation: reveal 0.9s var(--ease-die) 0.15s both;
+  }
+  :global(html[data-boot='run']) .split-name span + span {
+    animation-delay: 0.4s;
+  }
+  :global(html[data-boot='run']) .die :global(.pad::before) {
+    animation: bond 0.45s ease-out both;
+    animation-delay: calc(1s + var(--i, 0) * 0.1s);
+  }
+  @keyframes scan {
+    0% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+  }
+  @keyframes reveal {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 -2% 0 0);
+    }
+  }
+  @keyframes bond {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @media (max-width: 860px) {
+    /* text sits over the wiring for longer on small screens: a denser die */
+    .die {
+      background: rgba(11, 26, 38, 0.74);
+    }
+    .die-nav {
+      margin-left: 0;
+    }
+    .clock {
+      width: 100%;
+    }
+    .sub {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    .die {
+      padding-inline: 1rem;
+    }
+    .die-top {
+      gap: 0.8rem 1rem;
+    }
+    .die-top :global(.pads-nav) {
+      width: 100%;
+    }
+  }
+</style>

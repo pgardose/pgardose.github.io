@@ -2,6 +2,8 @@
 
 Portfolio of Pearl Kristian M. Gardose: a 3D holographic "lab" (React Three Fiber) with a flat fallback, built with Astro and deployed to GitHub Pages.
 
+Both views project a chip die: projects are functional blocks on a floorplan, contact links are gold bond pads, technologies are pins that route traces to every project that uses them, and the cursor is a probe that x-rays the wiring.
+
 ## Run it
 
 ```bash
@@ -17,13 +19,22 @@ npm run preview  # serve dist/
 - `src/content/projects/*.md`: one file per project. The frontmatter feeds the lab's holotable panels and the flat view; the Markdown body is the case-study page at `/projects/<slug>/`.
   - Add a demo video: put a compressed MP4/WebM in `public/media/` and set `video: /media/<file>.mp4`.
   - Add screenshots: put images in `src/assets/projects/<slug>/` and list them under `screenshots:`.
-- `src/lab/`: the 3D lab (scene, holograms, HUD). It is loaded with a dynamic import only when the browser gets the 3D view.
+  - Floorplan layout comes from the frontmatter: the first `tier: front` project by `order` is the big core block, other front-tier projects are mid blocks, back-tier projects are peripherals.
+- `src/data/tech.ts`: folds stack items into "nets" (for example `Gemini API` and `Gemini` are one net) so a tech pin finds every project. A stack item with no alias is its own net.
+- `src/lib/wiring.ts`: the procedural wiring, used by the flat view's background canvas and the holotable's textures.
+- `src/components/`: the flat view (`DieHero`, `WiringCanvas`, `Floorplan`, `DieZoom`, `Pipeline`) and the inner-page header.
+- `src/lab/`: the 3D lab (scene, die, holograms, HUD). It is loaded with a dynamic import only when the browser gets the 3D view.
+- Design tokens (wafer, substrate, trace, gold, oxide) live at the top of `src/styles/global.css`.
 
 ## Performance
 
 The lab adapts to the device: drei's `PerformanceMonitor` lowers render resolution, MSAA, bloom detail and decorative effects when the frame rate drops, and raises them again when there is headroom. Software WebGL renderers start at the lightest setting. If a device is still too slow at the lightest setting, the lab offers the plain view.
 
-To profile, open `/?labdebug` and the renderer state is available in the console as `window.__pgLab` (for example `__pgLab.gl.info`).
+Per tier: high has MSAA, full bloom, sparkles, the 1024px die textures and the probe's x-ray reveal; medium drops MSAA and halves the textures; low drops sparkles, light cones, the probe reveal and the animated route draw-on.
+
+The flat view's wiring canvas runs one animation loop, caps DPR at 2, and pauses when the tab is hidden, the canvas is off screen or a project zoom covers it. Under reduced motion there are no pulses and no boot sequence.
+
+To profile, open `/?labdebug` and the renderer state is available in the console as `window.__pgLab` (for example `__pgLab.gl.info`). Add `&labq=high`, `&labq=medium` or `&labq=low` to pin a quality tier.
 
 ## Fallback rules
 

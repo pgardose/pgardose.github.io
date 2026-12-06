@@ -1,20 +1,24 @@
 ---
 import Base from '../layouts/Base.astro';
-import SiteHeader from '../components/SiteHeader.astro';
-import ProjectPanel from '../components/ProjectPanel.astro';
+import DieHero from '../components/DieHero.astro';
+import WiringCanvas from '../components/WiringCanvas.astro';
+import Floorplan from '../components/Floorplan.astro';
+import DieZoom from '../components/DieZoom.astro';
+import Pipeline from '../components/Pipeline.astro';
 import { getProjects, toPanel } from '../data/projects';
 import { profile, contactLinks } from '../data/profile';
 import type { LabData } from '../lab/types';
+import { allNets } from '../data/tech';
 
 const entries = await getProjects();
 const panels = await Promise.all(entries.map(toPanel));
-const front = panels.filter((p) => p.tier === 'front');
-const back = panels.filter((p) => p.tier === 'back');
+const nets = allNets(panels);
 
 const labData: LabData = {
   projects: panels,
   profile: {
     name: profile.name,
+    nameLines: profile.nameLines,
     handle: profile.handle,
     headline: profile.headline,
     timezone: profile.timezone,
@@ -40,33 +44,21 @@ const labData: LabData = {
   </div>
 
   <!-- Flat holographic view: phones, reduced motion, no WebGL, or chosen by hand -->
-  <div id="flat" class="flat-bg">
-    <SiteHeader home />
-    <main id="main" class="flat-main">
-      <p class="reason" id="flat-reason" hidden></p>
-      <p class="lab-switch" id="lab-switch" hidden>
-        <button type="button" class="btn" data-go-lab>Open the 3D lab</button>
-      </p>
+  <div id="flat">
+    <WiringCanvas />
+    <main id="main">
+      <DieHero blocks={panels.length} nets={nets.length} />
 
-      <section class="intro" aria-label="Who I am">
-        <p class="lede">{profile.bio}</p>
-        <p class="facts">
-          <span>{profile.openTo}</span>
-          <span>{profile.timezone}</span>
-        </p>
-      </section>
+      <Floorplan projects={panels} />
 
-      <section id="projects" aria-labelledby="projects-h">
-        <h2 id="projects-h" class="section-h">Projects</h2>
-        <div class="front">
-          {front.map((p) => <ProjectPanel project={p} wide />)}
-        </div>
-        <h2 class="section-h section-h--minor">More projects</h2>
-        <div class="back">
-          {back.map((p) => <ProjectPanel project={p} />)}
-        </div>
+      <section class="block-sec" aria-labelledby="road-h">
+        <h2 class="sec-h" id="road-h">Building a GPU from scratch</h2>
+        <p class="sec-p">The long project, moving down the stack. Each stage runs on real hardware before the next one starts.</p>
+        <Pipeline labelledby="road-h" />
+        <p class="road-more"><a href="/about/#roadmap">Why, and what I'm working on now</a></p>
       </section>
     </main>
+    <DieZoom projects={panels} />
     <footer class="flat-footer">
       <p>Built with Astro and React Three Fiber. <a href="/about/">About me</a></p>
     </footer>
@@ -97,6 +89,11 @@ const labData: LabData = {
       const msg = reasons[reason];
       note.hidden = !msg;
       if (msg) note.textContent = msg;
+      try {
+        sessionStorage.setItem('pg-booted', '1');
+      } catch {
+        /* no storage: the boot plays again next time */
+      }
       document.getElementById('lab-switch')!.hidden = root.dataset.labCapable !== 'yes' || reason === 'webgl-failed';
     }
 
@@ -127,14 +124,6 @@ const labData: LabData = {
       }),
     );
 
-    // Autoplay demo videos only when motion is welcome.
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]').forEach((v) => {
-        v.preload = 'metadata';
-        v.play().catch(() => {});
-      });
-    }
-
     if (root.dataset.view === 'lab') {
       const data = JSON.parse(document.getElementById('lab-data')!.textContent!);
       import('../lab/mount')
@@ -154,10 +143,15 @@ const labData: LabData = {
     display: block;
     position: fixed;
     inset: 0;
-    background: var(--void);
+    background: var(--wafer);
   }
   :global(html[data-view='lab']) #flat {
     display: none;
+  }
+  #main,
+  .flat-footer {
+    position: relative;
+    z-index: 1;
   }
   :global(html[data-view='lab']) body {
     overflow: hidden;
@@ -173,7 +167,7 @@ const labData: LabData = {
   .lab-loading-title {
     font-family: var(--display);
     font-size: var(--step-1);
-    color: var(--holo);
+    color: var(--trace);
     animation: pulse 1.4s ease-in-out infinite;
   }
   @keyframes pulse {
@@ -182,57 +176,14 @@ const labData: LabData = {
     }
   }
 
-  .flat-main {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
-  }
-  .reason {
-    color: var(--text-2);
-    font-size: var(--step--1);
-    margin-bottom: 0.5rem;
-  }
-  .lab-switch {
-    margin-bottom: 1.5rem;
-  }
-  .intro {
-    margin: 1rem 0 3rem;
-  }
-  .lede {
-    font-size: var(--step-1);
-    line-height: 1.45;
-    max-width: 52ch;
-  }
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    color: var(--holo);
-    font-family: var(--display);
-    font-weight: 500;
-  }
-  .section-h {
-    font-size: var(--step-3);
-    margin: 0 0 1.25rem;
-  }
-  .section-h--minor {
-    font-size: var(--step-2);
-    margin-top: 3rem;
-    color: var(--text-2);
-  }
-  .front {
-    display: grid;
-    gap: 1.5rem;
-  }
-  .back {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: 1.25rem;
+  .road-more {
+    margin: 2.5rem 0 0;
+    font: 500 1rem var(--display);
   }
   .flat-footer {
-    border-top: 1px solid var(--holo-faint);
-    padding: 1.5rem clamp(1rem, 4vw, 3rem);
+    margin: 0 var(--edge);
+    padding: 0.5rem 0 2rem;
+    font: 500 0.9375rem var(--display);
     color: var(--text-2);
-    font-size: var(--step--1);
   }
 </style>

@@ -1,20 +1,22 @@
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { CameraControls, Html, Line, Preload, Sparkles } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
-import { CYAN, EMBER, GlowProvider, HOLOGRAMS } from './holograms';
+import { CYAN, EMBER, GOLD_MAX, GlowProvider, HOLOGRAMS } from './holograms';
 import { HOLO_Y, PEDESTAL_HEIGHT, SELECTED_SCALE, TABLE_SPOT, WORKSTATION_POS, pedestalPosition } from './layout';
+import { DIE_FRAG, DIE_VERT, dieGeometry, dieOutline, dieTextures } from './die';
 import type { PanelProject } from './types';
 
-const METAL = '#0d2534';
+const METAL = '#0e2230';
 
 /** Render quality tier, chosen by the PerformanceMonitor in Lab. */
 export type Quality = 'high' | 'medium' | 'low';
 
 /** A pointer that moved more than a few pixels was an orbit drag, not a click. */
 const isDrag = (e: ThreeEvent<MouseEvent>) => e.delta > 6;
-const glowColor = (hex: string, k: number) => new THREE.Color(hex).multiplyScalar(k);
+/** Over-bright colour for bloom. Gold is capped so it glows gold instead of clipping to white. */
+const glowColor = (hex: string, k: number) => new THREE.Color(hex).multiplyScalar(hex === EMBER ? Math.min(k, GOLD_MAX) : k);
 
 type SceneProps = {
   projects: PanelProject[];
@@ -28,15 +30,33 @@ type SceneProps = {
   quality: Quality;
 };
 
+/**
+ * Power-up clock shared by the holotable and the holograms: the die outline
+ * traces in, the surface scans on, then the holograms rise one by one.
+ */
+export type PowerClock = { t0: number; skip: boolean };
+const OUTLINE_S = 0.9;
+const SURFACE_S = 0.7;
+const RISE_AT = OUTLINE_S + 0.35;
+const RISE_S = 0.6;
+const RISE_STAGGER = 0.12;
+const ease = (x: number) => 1 - Math.pow(1 - THREE.MathUtils.clamp(x, 0, 1), 3);
+function powerTime(clock: PowerClock, now: number) {
+  if (clock.skip) return 99;
+  if (clock.t0 < 0) clock.t0 = now;
+  return now - clock.t0;
+}
+
 export function Scene(props: SceneProps) {
   const { projects, selected, highlighted, controlsRef, quality } = props;
+  const power = useMemo<PowerClock>(() => ({ t0: -1, skip: matchMedia('(prefers-reduced-motion: reduce)').matches }), []);
   return (
     <>
-      <color attach="background" args={['#04101a']} />
-      <fog attach="fog" args={['#04101a', 20, 48]} />
+      <color attach="background" args={['#050e16']} />
+      <fog attach="fog" args={['#050e16', 20, 48]} />
       <ambientLight intensity={0.35} />
       <pointLight position={[0, 6, 0]} intensity={30} color={CYAN} distance={22} />
-      <directionalLight position={[-6, 10, 8]} intensity={0.6} color="#9fdfff" />
+      <directionalLight position={[-6, 10, 8]} intensity={0.6} color="#a9dbe2" />
 
       <CameraControls
         ref={controlsRef}
@@ -48,7 +68,7 @@ export function Scene(props: SceneProps) {
       />
 
       <Floor onClick={props.onBackgroundClick} />
-      <Holotable active={selected !== null} />
+      <Holotable active={selected !== null} quality={quality} power={power} />
       <Workstation open={props.workstationOpen} onOpen={props.onOpenWorkstation} />
 
       {projects.map((p, i) => (
@@ -62,10 +82,11 @@ export function Scene(props: SceneProps) {
           highlighted={highlighted.includes(p.slug)}
           onSelect={props.onSelect}
           showCone={quality !== 'low'}
+          power={power}
         />
       ))}
 
-      <TechLines projects={projects} highlighted={highlighted} selected={selected} />
+      <DieRoutes projects={projects} highlighted={highlighted} quality={quality} />
 
       {quality !== 'low' && (
         <Sparkles count={quality === 'high' ? 70 : 35} scale={[34, 9, 34]} position={[0, 4, 0]} size={2.2} speed={0.15} opacity={0.35} color={CYAN} />
@@ -77,9 +98,9 @@ export function Scene(props: SceneProps) {
         <Bloom
           mipmapBlur
           luminanceThreshold={1}
-          luminanceSmoothing={0.2}
-          intensity={1.15}
-          radius={0.72}
+          luminanceSmoothing={0.3}
+          intensity={0.85}
+          radius={0.68}
           levels={quality === 'high' ? 8 : quality === 'medium' ? 6 : 4}
         />
       </EffectComposer>
@@ -96,9 +117,9 @@ function Floor({ onClick }: { onClick: () => void }) {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} onClick={(e) => (e.stopPropagation(), isDrag(e) || onClick())}>
         <circleGeometry args={[40, 64]} />
-        <meshStandardMaterial color="#061722" metalness={0.5} roughness={0.75} />
+        <meshStandardMaterial color="#07131d" metalness={0.5} roughness={0.75} />
       </mesh>
-      <gridHelper args={[60, 60, '#1b5560', '#0f3440']} position={[0, 0.005, 0]} />
+      <gridHelper args={[60, 60, '#1d4a55', '#0c2a33']} position={[0, 0.005, 0]} />
       {[RING_RINGS[0], RING_RINGS[1]].map((r) => (
         <mesh key={r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
           <ringGeometry args={[r, r + 0.03, 128]} />
@@ -110,41 +131,140 @@ function Floor({ onClick }: { onClick: () => void }) {
 }
 const RING_RINGS = [5.6, 8.4];
 
-/* ---------------- central holotable ---------------- */
-function Holotable({ active }: { active: boolean }) {
+/* ---------------- central holotable: the die ---------------- */
+const TABLE_TOP = 1.0;
+const DIE_SIDE = 2.7;
+const DIE_CUT = 0.32;
+/** where tech routes leave the die: a gold pin on its front edge */
+const PIN_POS = new THREE.Vector3(0, TABLE_TOP + 0.03, DIE_SIDE / 2 + 0.12);
+const PROBE_R = 0.16; // in die UV units
+
+function Holotable({ active, quality, power }: { active: boolean; quality: Quality; power: PowerClock }) {
   const rings = useRef<THREE.Group>(null);
   const beam = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame((_, dt) => {
+  const outline = useRef<any>(null);
+  const pads = useRef<THREE.Group>(null);
+  const probeRing = useRef<THREE.Group>(null);
+  const probeTarget = useRef<THREE.Vector2 | null>(null);
+  const reveal = quality !== 'low';
+  const tex = useMemo(() => dieTextures(quality === 'high' ? 1024 : 512, true), [quality]);
+  const geo = useMemo(() => dieGeometry(DIE_SIDE, DIE_CUT), []);
+  const outlinePts = useMemo(
+    () => dieOutline(DIE_SIDE + 0.06, DIE_CUT + 0.04).map(([x, y]) => [x, y, 0] as [number, number, number]),
+    [],
+  );
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: DIE_VERT,
+        fragmentShader: DIE_FRAG,
+        uniforms: {
+          baseMap: { value: tex.base },
+          xrayMap: { value: tex.xray },
+          probe: { value: new THREE.Vector2(-1, -1) },
+          radius: { value: PROBE_R },
+          reveal: { value: 0 },
+          power: { value: 0 },
+          glow: { value: 1.15 },
+        },
+      }),
+    [tex],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+
+  // bond pads around the die edge, 5 a side
+  const padPositions = useMemo(() => {
+    const out: [number, number][] = [];
+    const h = DIE_SIDE / 2 + 0.16;
+    for (let i = 0; i < 5; i++) {
+      const t = -0.9 + (i * 1.8) / 4;
+      out.push([t, -h], [h, t], [t, h], [-h, t]);
+    }
+    return out.filter(([x, y]) => !(x < -0.6 && y > 0.6)); // leave the pin-1 corner clear
+  }, []);
+
+  useFrame((state, dt) => {
+    const t = powerTime(power, state.clock.elapsedTime);
+    const outlineP = ease(t / OUTLINE_S);
+    if (outline.current) {
+      const segs = outlinePts.length - 1;
+      outline.current.geometry.instanceCount = Math.max(1, Math.round(segs * outlineP));
+    }
+    const u = material.uniforms;
+    u.power.value = ease((t - OUTLINE_S * 0.6) / SURFACE_S) * 1.001;
+    if (pads.current) {
+      const k = ease((t - OUTLINE_S) / 0.4);
+      pads.current.scale.setScalar(Math.max(k, 0.001));
+    }
     if (rings.current) rings.current.rotation.z += dt * (active ? 0.6 : 0.15);
     if (beam.current) beam.current.opacity = THREE.MathUtils.damp(beam.current.opacity, active ? 0.14 : 0.0, 4, dt);
+    // probe ring eases toward the pointer's hit on the die
+    const target = probeTarget.current;
+    const on = reveal && target !== null && !active;
+    u.reveal.value = THREE.MathUtils.damp(u.reveal.value, on ? 1 : 0, 10, dt);
+    if (target) u.probe.value.lerp(target, Math.min(1, dt * 14));
+    if (probeRing.current) {
+      probeRing.current.visible = u.reveal.value > 0.02;
+      probeRing.current.position.set((u.probe.value.x - 0.5) * DIE_SIDE, (u.probe.value.y - 0.5) * DIE_SIDE, 0.012);
+      probeRing.current.scale.setScalar(0.6 + 0.4 * u.reveal.value);
+    }
   });
-  const top = 1.0;
+
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    if (!reveal || e.pointerType !== 'mouse' || !e.uv) return;
+    if (!probeTarget.current) {
+      probeTarget.current = e.uv.clone();
+      material.uniforms.probe.value.copy(e.uv);
+    } else probeTarget.current.copy(e.uv);
+  };
+  const onOut = () => (probeTarget.current = null);
+
   return (
     <group>
-      <mesh position={[0, top / 2, 0]}>
-        <cylinderGeometry args={[2.1, 2.5, top, 48]} />
+      <mesh position={[0, TABLE_TOP / 2, 0]}>
+        <cylinderGeometry args={[2.1, 2.5, TABLE_TOP, 48]} />
         <meshStandardMaterial color={METAL} metalness={0.7} roughness={0.35} />
       </mesh>
-      <mesh position={[0, top + 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[2.05, 64]} />
-        <meshBasicMaterial color={glowColor(CYAN, 0.35)} toneMapped={false} transparent opacity={0.55} />
+      <group position={[0, TABLE_TOP + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh geometry={geo} material={material} onPointerMove={onMove} onPointerOut={onOut} />
+        <Line ref={outline} points={outlinePts} color={glowColor(CYAN, 1.9)} lineWidth={1.6} toneMapped={false} position={[0, 0, 0.004]} />
+        <group ref={pads} position={[0, 0, 0.006]}>
+          {padPositions.map(([x, y], i) => (
+            <mesh key={i} position={[x, y, 0]}>
+              <planeGeometry args={[0.13, 0.13]} />
+              <meshBasicMaterial color={glowColor(EMBER, 1.25)} toneMapped={false} />
+            </mesh>
+          ))}
+        </group>
+        {reveal && (
+          <group ref={probeRing} visible={false}>
+            <mesh>
+              <ringGeometry args={[PROBE_R * DIE_SIDE, PROBE_R * DIE_SIDE + 0.018, 64]} />
+              <meshBasicMaterial color={glowColor(EMBER, 1.6)} toneMapped={false} />
+            </mesh>
+            {Array.from({ length: 8 }, (_, i) => (
+              <mesh key={i} rotation={[0, 0, (i / 8) * Math.PI * 2]} position={[0, 0, 0]}>
+                <planeGeometry args={[0.012, 0.08]} />
+                <meshBasicMaterial color={glowColor(EMBER, 1.6)} toneMapped={false} />
+              </mesh>
+            ))}
+          </group>
+        )}
+      </group>
+      {/* the selected tech's pin on the die's front edge */}
+      <mesh position={PIN_POS} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.22, 0.14]} />
+        <meshBasicMaterial color={glowColor(EMBER, 1.5)} toneMapped={false} />
       </mesh>
-      <group ref={rings} position={[0, top + 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        {[0.6, 1.2, 1.85].map((r, i) => (
-          <mesh key={r}>
-            <ringGeometry args={[r, r + (i === 2 ? 0.05 : 0.02), 64, 1, 0, Math.PI * (i === 1 ? 1.4 : 2)]} />
-            <meshBasicMaterial color={glowColor(i === 1 ? EMBER : CYAN, active ? 2.4 : 1.4)} toneMapped={false} transparent opacity={0.9} />
-          </mesh>
-        ))}
-        {Array.from({ length: 12 }, (_, i) => (
-          <mesh key={i} rotation={[0, 0, (i / 12) * Math.PI * 2]} position={[0, 0, 0]}>
-            <planeGeometry args={[0.012, 3.7]} />
-            <meshBasicMaterial color={glowColor(CYAN, 0.8)} toneMapped={false} transparent opacity={0.35} />
-          </mesh>
-        ))}
+      {/* a slow outer ring around the die */}
+      <group ref={rings} position={[0, TABLE_TOP + 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh>
+          <ringGeometry args={[2.02, 2.06, 96, 1, 0, Math.PI * 1.6]} />
+          <meshBasicMaterial color={glowColor(CYAN, active ? 2 : 1.2)} toneMapped={false} transparent opacity={0.9} />
+        </mesh>
       </group>
       {/* projection beam, visible while a project sits on the table */}
-      <mesh position={[0, top + 0.9, 0]}>
+      <mesh position={[0, TABLE_TOP + 0.9, 0]}>
         <cylinderGeometry args={[1.5, 1.9, 1.8, 48, 1, true]} />
         <meshBasicMaterial ref={beam} color={glowColor(CYAN, 1)} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} />
       </mesh>
@@ -162,6 +282,7 @@ function ProjectSlot({
   highlighted,
   onSelect,
   showCone,
+  power,
 }: {
   project: PanelProject;
   index: number;
@@ -171,7 +292,9 @@ function ProjectSlot({
   highlighted: boolean;
   onSelect: (slug: string) => void;
   showCone: boolean;
+  power: PowerClock;
 }) {
+  const rise = useRef<THREE.Group>(null);
   const base = useMemo(() => pedestalPosition(project.slug, index), [project.slug, index]);
   const home = useMemo(() => base.clone().setY(HOLO_Y), [base]);
   const holo = useRef<THREE.Group>(null);
@@ -185,6 +308,12 @@ function ProjectSlot({
   const facing = Math.atan2(base.x, base.z);
 
   useFrame((state, dt) => {
+    // power-up: each hologram rises out of its pedestal in turn
+    if (rise.current) {
+      const k = ease((powerTime(power, state.clock.elapsedTime) - RISE_AT - index * RISE_STAGGER) / RISE_S);
+      rise.current.position.y = (k - 1) * 1.1;
+      rise.current.scale.setScalar(Math.max(k, 0.001));
+    }
     const g = holo.current;
     if (!g) return;
     const target = selected ? TABLE_SPOT : home;
@@ -199,7 +328,7 @@ function ProjectSlot({
     g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, s, 4, dt));
     if (ringMat.current) {
       const k = (front ? 2.2 : 1.1) * (hovered || highlighted ? 1.6 : 1) * (dimmed ? 0.6 : 1);
-      ringMat.current.color.copy(highlighted ? EMBER_C : CYAN_C).multiplyScalar(k);
+      ringMat.current.color.copy(highlighted ? EMBER_C : CYAN_C).multiplyScalar(highlighted ? Math.min(k, GOLD_MAX) : k);
     }
   });
 
@@ -244,7 +373,7 @@ function ProjectSlot({
 
       {/* hologram, which travels to the holotable when selected */}
       <group ref={holo} position={home}>
-        <group rotation={[0, facing, 0]}>
+        <group ref={rise} rotation={[0, facing, 0]}>
           <GlowProvider value={glow * (dimmed ? 0.55 : 1) * (hovered ? 1.3 : 1)}>{Symbol ? <Symbol /> : null}</GlowProvider>
         </group>
         <mesh onClick={click} onPointerOver={over} onPointerOut={out}>
@@ -258,28 +387,62 @@ function ProjectSlot({
 const CYAN_C = new THREE.Color(CYAN);
 const EMBER_C = new THREE.Color(EMBER);
 
-/* ---------------- tech highlight: faint lines between projects sharing a tech ---------------- */
-function TechLines({ projects, highlighted, selected }: { projects: PanelProject[]; highlighted: string[]; selected: string | null }) {
-  const points = useMemo(() => {
-    return projects
-      .map((p, i) => ({ p, i }))
-      .filter(({ p }) => highlighted.includes(p.slug))
-      .map(({ p, i }) => (p.slug === selected ? TABLE_SPOT.clone() : pedestalPosition(p.slug, i).setY(HOLO_Y)));
-  }, [projects, highlighted, selected]);
-
-  if (points.length === 0) return null;
-  const color = glowColor(EMBER, 1.6);
-  if (points.length === 1) {
-    const p = points[0];
-    return (
-      <mesh position={[p.x, 0.03, p.z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[1.05, 1.12, 48]} />
-        <meshBasicMaterial color={color} toneMapped={false} transparent opacity={0.7} />
-      </mesh>
-    );
+/* ---------------- tech routes: Manhattan traces from the die's pin to each project ---------------- */
+const FLOOR_Y = 0.03;
+function routePoints(target: THREE.Vector3, lane: number, subdivide: number): THREE.Vector3[] {
+  const rimZ = 2.12;
+  const baseZ = 2.75 + lane * 0.14;
+  // keep clear of the table: run wide when the target is behind it
+  const laneX = Math.abs(target.x) < 3.2 ? (target.x <= 0 ? -3.6 - lane * 0.14 : 3.6 + lane * 0.14) : target.x;
+  const corners = [
+    PIN_POS.clone(),
+    new THREE.Vector3(0, TABLE_TOP + 0.03, rimZ),
+    new THREE.Vector3(0, FLOOR_Y, baseZ - 0.2),
+    new THREE.Vector3(0, FLOOR_Y, baseZ),
+    new THREE.Vector3(laneX, FLOOR_Y, baseZ),
+    new THREE.Vector3(laneX, FLOOR_Y, target.z),
+    new THREE.Vector3(target.x, FLOOR_Y, target.z),
+  ];
+  if (subdivide <= 1) return corners;
+  const out: THREE.Vector3[] = [];
+  for (let i = 0; i < corners.length - 1; i++) {
+    for (let s = 0; s < subdivide; s++) out.push(corners[i].clone().lerp(corners[i + 1], s / subdivide));
   }
-  const loop = points.length > 2 ? [...points, points[0]] : points;
-  return <Line points={loop} color={color} lineWidth={1.4} dashed dashSize={0.25} gapSize={0.18} transparent opacity={0.65} toneMapped={false} />;
+  out.push(corners[corners.length - 1]);
+  return out;
+}
+
+function DieRoutes({ projects, highlighted, quality }: { projects: PanelProject[]; highlighted: string[]; quality: Quality }) {
+  const targets = useMemo(
+    () =>
+      projects
+        .map((p, i) => ({ p, i }))
+        .filter(({ p }) => highlighted.includes(p.slug))
+        .map(({ p, i }) => pedestalPosition(p.slug, i)),
+    [projects, highlighted],
+  );
+  if (targets.length === 0) return null;
+  return (
+    <group key={highlighted.join(',')}>
+      {targets.map((t, i) => (
+        <Route key={i} target={t} lane={i} quality={quality} />
+      ))}
+    </group>
+  );
+}
+
+function Route({ target, lane, quality }: { target: THREE.Vector3; lane: number; quality: Quality }) {
+  const animate = quality !== 'low' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const points = useMemo(() => routePoints(target, lane, animate ? 10 : 1), [target, lane, animate]);
+  const line = useRef<any>(null);
+  const start = useRef(-1);
+  useFrame((state) => {
+    if (!animate || !line.current) return;
+    if (start.current < 0) start.current = state.clock.elapsedTime + lane * 0.09;
+    const k = ease((state.clock.elapsedTime - start.current) / 0.65);
+    line.current.geometry.instanceCount = Math.max(0, Math.round((points.length - 1) * k));
+  });
+  return <Line ref={line} points={points} color={glowColor(EMBER, 1.7)} lineWidth={quality === 'high' ? 2 : 1.4} toneMapped={false} />;
 }
 
 /* ---------------- workstation: About, résumé and contact ---------------- */

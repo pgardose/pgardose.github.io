@@ -3,6 +3,7 @@ title: NoteMaster AI
 order: 3
 tier: front
 pitch: A study assistant that summarizes your notes and PDFs, answers questions about them and quizzes you.
+blurb: Summarizes your notes and PDFs, then quizzes you
 role: Front-end and back-end programmer in a team of four.
 hardPart: Getting a usable quiz out of Gemini by stripping code fences, extracting the JSON and validating every question before it reaches the page.
 stack: [Laravel 12, PHP, Blade, Tailwind, Gemini API]

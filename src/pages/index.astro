@@ -14,6 +14,10 @@ import { allNets } from '../data/tech';
 const entries = await getProjects();
 const panels = await Promise.all(entries.map(toPanel));
 const nets = allNets(panels);
+// the core block's picture: the first front-tier project's thumb crop or first screenshot
+const core = entries.find((e) => e.data.tier === 'front');
+const coreShot = core?.data.screenshots[0];
+const coreImage = core && coreShot ? { src: core.data.thumb ?? coreShot.src, alt: coreShot.alt } : undefined;
 
 const labData: LabData = {
   projects: panels,
@@ -50,7 +54,7 @@ const labData: LabData = {
     <main id="main">
       <DieHero blocks={panels.length} nets={nets.length} />
 
-      <Floorplan projects={panels} />
+      <Floorplan projects={panels} coreImage={coreImage} />
 
       <section class="block-sec" aria-labelledby="road-h">
         <h2 class="sec-h" id="road-h">Building a GPU from scratch</h2>

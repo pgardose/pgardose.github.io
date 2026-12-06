@@ -15,6 +15,8 @@ const projects = defineCollection({
       /** front = the three brighter pedestals facing the visitor */
       tier: z.enum(['front', 'back']),
       pitch: z.string(),
+      /** One line for the floorplan block and the lab's project list, 60 characters or fewer */
+      blurb: z.string().max(60).optional(),
       role: z.string(),
       hardPart: z.string(),
       stack: z.array(z.string()),
@@ -31,6 +33,8 @@ const projects = defineCollection({
       privateNote: z.string().optional(),
       /** Path under /public, e.g. /media/orrery.mp4. Leave out until a demo exists. */
       video: z.string().optional(),
+      /** A tighter crop of the first screenshot, for small frames (the core block, the lab panel) */
+      thumb: image().optional(),
       screenshots: z
         .array(z.object({ src: image(), alt: z.string(), caption: z.string().optional() }))
         .default([]),

@@ -3,6 +3,7 @@ title: Isla
 order: 5
 tier: back
 pitch: A GBA-style island adventure in Java where you fix real Java bugs to repair a glitching world.
+blurb: An island adventure where you fix real Java bugs
 role: Coding, architecture and debugging in a team of four.
 hardPart: Keeping the whole game testable without a window, by drawing everything through a small Renderer interface.
 stack: [Java, JavaFX]

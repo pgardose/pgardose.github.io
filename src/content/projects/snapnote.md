@@ -3,9 +3,11 @@ title: SnapNote
 order: 4
 tier: back
 pitch: A mobile notes app where you photograph your notes, Gemini transcribes them, and math comes back as rendered LaTeX.
+blurb: Photograph your notes; math comes back as LaTeX
 role: Main developer; a classmate also contributed.
 hardPart: Keeping math intact from a photo to the screen, transcribed as LaTeX and rendered in the app, while everything stays on the phone.
 stack: [Flutter, Dart, sqflite, Gemini]
+team: Team of 2
 ---
 
 ## What it does

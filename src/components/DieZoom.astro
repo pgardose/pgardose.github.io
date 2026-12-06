@@ -26,7 +26,7 @@ const longDate = (iso: string) =>
           {p.updated && `, updated ${longDate(p.updated)}`}
         </p>
       )}
-      <div class:list={['zoom-grid', !(p.video || p.poster) && 'is-text']}>
+      <div class:list={['zoom-grid', !(p.video || p.shots.length) && 'is-text']}>
         <div>
           <p class="lede">{p.pitch}</p>
           <dl>
@@ -51,16 +51,37 @@ const longDate = (iso: string) =>
               Email me about this project
             </a>
           </p>
-          {!(p.video || p.poster) && <p class="media-none">No screenshots of {p.title} on this site.</p>}
+          {!(p.video || p.shots.length) && <p class="media-none">No screenshots of {p.title} on this site.</p>}
         </div>
-        {(p.video || p.poster) && (
-          <div class="chamfer media-frame">
-            {p.video ? (
-              <video class="media" src={p.video} poster={p.poster?.src} muted loop playsinline controls preload="none" data-autoplay aria-label={`${p.title} demo video`} />
-            ) : (
-              p.poster && <img class="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} decoding="async" />
+        {(p.video || p.shots.length > 0) && (
+          <figure class="zoom-fig">
+            <div class="chamfer media-frame">
+              {p.video ? (
+                <video class="media" src={p.video} poster={p.poster?.src} muted loop playsinline controls preload="none" data-autoplay aria-label={`${p.title} demo video`} />
+              ) : (
+                <img class="media zoom-hero" src={p.shots[0].src} alt={p.shots[0].alt} width={p.shots[0].width} height={p.shots[0].height} decoding="async" />
+              )}
+            </div>
+            {!p.video && p.shots.length > 1 && (
+              <div class="zoom-thumbs" role="group" aria-label={`${p.title} screenshots`}>
+                {p.shots.map((s, i) => (
+                  <button
+                    type="button"
+                    class="zoom-thumb"
+                    aria-pressed={i === 0 ? 'true' : 'false'}
+                    title={s.caption}
+                    data-src={s.src}
+                    data-width={s.width}
+                    data-height={s.height}
+                    data-caption={s.caption ?? ''}
+                  >
+                    <img src={s.thumb} alt={s.alt} width="240" height={Math.round((240 * s.height) / s.width)} loading="lazy" decoding="async" />
+                  </button>
+                ))}
+              </div>
             )}
-          </div>
+            {!p.video && p.shots[0].caption && <figcaption class="zoom-cap">{p.shots[0].caption}</figcaption>}
+          </figure>
         )}
       </div>
     </template>
@@ -156,6 +177,22 @@ const longDate = (iso: string) =>
     });
   });
   closeBtn.addEventListener('click', close);
+
+  // the thumbnail strip swaps the hero screenshot and its caption
+  body.addEventListener('click', (e) => {
+    const thumb = (e.target as HTMLElement).closest<HTMLButtonElement>('.zoom-thumb');
+    if (!thumb) return;
+    const hero = body.querySelector<HTMLImageElement>('.zoom-hero');
+    const shot = thumb.querySelector('img')!;
+    if (!hero) return;
+    hero.src = thumb.dataset.src!;
+    hero.alt = shot.alt;
+    hero.width = Number(thumb.dataset.width);
+    hero.height = Number(thumb.dataset.height);
+    const cap = body.querySelector('.zoom-cap');
+    if (cap) cap.textContent = thumb.dataset.caption ?? '';
+    for (const t of body.querySelectorAll('.zoom-thumb')) t.setAttribute('aria-pressed', String(t === thumb));
+  });
   backdrop.addEventListener('click', close);
 
   document.addEventListener('keydown', (e) => {
@@ -282,6 +319,48 @@ const longDate = (iso: string) =>
     align-items: center;
     gap: 0.6rem;
     margin: 0;
+  }
+  .zoom :global(.zoom-fig) {
+    margin: 0;
+    min-width: 0;
+  }
+  .zoom :global(.zoom-thumbs) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+  }
+  .zoom :global(.zoom-thumb) {
+    padding: 0;
+    border: 1px solid var(--trace-dim);
+    background: var(--wafer);
+    cursor: pointer;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .zoom :global(.zoom-thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+  }
+  .zoom :global(.zoom-thumb:hover) {
+    border-color: var(--trace);
+  }
+  .zoom :global(.zoom-thumb:hover img),
+  .zoom :global(.zoom-thumb[aria-pressed='true'] img) {
+    opacity: 1;
+  }
+  .zoom :global(.zoom-thumb[aria-pressed='true']) {
+    border-color: var(--gold);
+  }
+  .zoom :global(.zoom-cap) {
+    margin-top: 0.7rem;
+    font-size: var(--step--1);
+    color: var(--text-2);
   }
   .zoom :global(.private) {
     font: 500 0.9375rem var(--display);

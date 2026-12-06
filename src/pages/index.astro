@@ -1,0 +1,239 @@
+---
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import ProjectPanel from '../components/ProjectPanel.astro';
+import { getProjects, toPanel } from '../data/projects';
+import { profile, contactLinks } from '../data/profile';
+import type { LabData } from '../lab/types';
+
+const entries = await getProjects();
+const panels = await Promise.all(entries.map(toPanel));
+const front = panels.filter((p) => p.tier === 'front');
+const back = panels.filter((p) => p.tier === 'back');
+
+const labData: LabData = {
+  projects: panels,
+  profile: {
+    name: profile.name,
+    handle: profile.handle,
+    headline: profile.headline,
+    timezone: profile.timezone,
+    openTo: profile.openTo,
+    school: profile.school,
+    aiStatement: profile.aiStatement,
+    bio: profile.bio,
+    email: profile.email,
+    links: contactLinks(),
+  },
+};
+---
+
+<Base viewSwitch bodyClass="home">
+  <!-- 3D lab: mounted only when the head script picked data-view="lab" -->
+  <div id="lab-root" aria-live="polite">
+    <div class="lab-loading" id="lab-loading">
+      <p class="lab-loading-title">Powering up the lab</p>
+      <p><button type="button" class="btn" data-go-plain>Use the plain view instead</button></p>
+    </div>
+  </div>
+
+  <!-- Flat holographic view: phones, reduced motion, no WebGL, or chosen by hand -->
+  <div id="flat" class="flat-bg">
+    <SiteHeader home />
+    <main id="main" class="flat-main">
+      <p class="reason" id="flat-reason" hidden></p>
+      <p class="lab-switch" id="lab-switch" hidden>
+        <button type="button" class="btn" data-go-lab>Open the 3D lab</button>
+      </p>
+
+      <section class="intro" aria-label="Who I am">
+        <p class="lede">
+          I'm a student at the {profile.school}, building full-stack apps and AI-powered tools in TypeScript, PHP/Laravel, Java and Dart/Flutter.
+        </p>
+        <p class="facts">
+          <span>{profile.openTo}</span>
+          <span>{profile.timezone}</span>
+        </p>
+      </section>
+
+      <section id="projects" aria-labelledby="projects-h">
+        <h2 id="projects-h" class="section-h">Projects</h2>
+        <div class="front">
+          {front.map((p) => <ProjectPanel project={p} wide />)}
+        </div>
+        <h2 class="section-h section-h--minor">More projects</h2>
+        <div class="back">
+          {back.map((p) => <ProjectPanel project={p} />)}
+        </div>
+      </section>
+    </main>
+    <footer class="flat-footer">
+      <p>Built with Astro and React Three Fiber. <a href="/about/">About me</a></p>
+    </footer>
+  </div>
+
+  <script id="lab-data" type="application/json" set:html={JSON.stringify(labData)} />
+
+  <script>
+    const root = document.documentElement;
+    const reasons: Record<string, string> = {
+      'no-webgl': 'Showing the plain view because this browser can’t run the 3D lab.',
+      small: 'Showing the plain view, sized for this screen. The 3D lab opens on a larger screen.',
+      'reduced-motion': 'Showing the plain view because your system asks for reduced motion.',
+      'webgl-failed': 'The 3D lab couldn’t start here, so this is the plain view.',
+    };
+
+    function setPref(v: 'plain' | 'lab') {
+      try {
+        localStorage.setItem('pg-view', v);
+      } catch {
+        /* storage blocked: the choice lasts for this page only */
+      }
+    }
+
+    function showFlat(reason: string) {
+      root.dataset.view = 'plain';
+      root.dataset.reason = reason;
+      const note = document.getElementById('flat-reason')!;
+      const msg = reasons[reason];
+      note.hidden = !msg;
+      if (msg) note.textContent = msg;
+      document.getElementById('lab-switch')!.hidden = root.dataset.labCapable !== 'yes' || reason === 'webgl-failed';
+    }
+
+    // Exposed for the lab's "plain view" button and its error fallback.
+    (window as any).__pgShowFlat = (reason: string, remember: boolean) => {
+      // Tearing down the canvas fires "context lost"; ignore calls once we've switched.
+      if (root.dataset.view === 'plain') return;
+      if (remember) setPref('plain');
+      showFlat(reason);
+      window.scrollTo(0, 0);
+      // Unmount after the current event finishes, so React isn't torn down mid-handler.
+      setTimeout(() => {
+        const labRoot = (window as any).__pgLabRoot;
+        if (labRoot) labRoot.unmount();
+        else document.getElementById('lab-root')!.replaceChildren();
+        (window as any).__pgLabRoot = undefined;
+        document.body.style.cursor = '';
+      }, 0);
+    };
+
+    document.querySelectorAll('[data-go-plain]').forEach((b) =>
+      b.addEventListener('click', () => (window as any).__pgShowFlat('chosen', true)),
+    );
+    document.querySelectorAll('[data-go-lab]').forEach((b) =>
+      b.addEventListener('click', () => {
+        setPref('lab');
+        location.reload();
+      }),
+    );
+
+    // Autoplay demo videos only when motion is welcome.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]').forEach((v) => {
+        v.preload = 'metadata';
+        v.play().catch(() => {});
+      });
+    }
+
+    if (root.dataset.view === 'lab') {
+      const data = JSON.parse(document.getElementById('lab-data')!.textContent!);
+      import('../lab/mount')
+        .then((m) => m.mount(document.getElementById('lab-root')!, data))
+        .catch(() => (window as any).__pgShowFlat('webgl-failed', false));
+    } else {
+      showFlat(root.dataset.reason ?? '');
+    }
+  </script>
+</Base>
+
+<style>
+  #lab-root {
+    display: none;
+  }
+  :global(html[data-view='lab']) #lab-root {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--void);
+  }
+  :global(html[data-view='lab']) #flat {
+    display: none;
+  }
+  :global(html[data-view='lab']) body {
+    overflow: hidden;
+  }
+  .lab-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    gap: 0.5rem;
+  }
+  .lab-loading-title {
+    font-family: var(--display);
+    font-size: var(--step-1);
+    color: var(--holo);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+
+  .flat-main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
+  }
+  .reason {
+    color: var(--text-2);
+    font-size: var(--step--1);
+    margin-bottom: 0.5rem;
+  }
+  .lab-switch {
+    margin-bottom: 1.5rem;
+  }
+  .intro {
+    margin: 1rem 0 3rem;
+  }
+  .lede {
+    font-size: var(--step-1);
+    line-height: 1.45;
+    max-width: 52ch;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    color: var(--holo);
+    font-family: var(--display);
+    font-weight: 500;
+  }
+  .section-h {
+    font-size: var(--step-3);
+    margin: 0 0 1.25rem;
+  }
+  .section-h--minor {
+    font-size: var(--step-2);
+    margin-top: 3rem;
+    color: var(--text-2);
+  }
+  .front {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .back {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 1.25rem;
+  }
+  .flat-footer {
+    border-top: 1px solid var(--holo-faint);
+    padding: 1.5rem clamp(1rem, 4vw, 3rem);
+    color: var(--text-2);
+    font-size: var(--step--1);
+  }
+</style>

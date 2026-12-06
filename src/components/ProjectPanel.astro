@@ -1,0 +1,121 @@
+---
+import type { PanelProject } from '../lab/types';
+
+interface Props {
+  project: PanelProject;
+  /** wide = media beside text (front-tier projects) */
+  wide?: boolean;
+}
+const { project: p, wide = false } = Astro.props;
+const updated = p.updated ? new Date(p.updated + 'T00:00:00Z') : undefined;
+const updatedLabel = updated?.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const headingId = `p-${p.slug}`;
+---
+
+<article class:list={['panel frame', wide && 'panel--wide', p.slug === 'orrery' && 'frame--ember']} aria-labelledby={headingId}>
+  <div class="panel-media">
+    {
+      p.video ? (
+        <video class="media" src={p.video} poster={p.poster?.src} muted loop playsinline controls data-autoplay preload="none" aria-label={`${p.title} demo video`} />
+      ) : p.poster ? (
+        <img class="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} loading="lazy" decoding="async" />
+      ) : (
+        <div class="media-placeholder">Demo video coming soon</div>
+      )
+    }
+  </div>
+  <div class="panel-body">
+    <h3 id={headingId}><a href={p.caseUrl}>{p.title}</a></h3>
+    {
+      p.status && (
+        <p class="status">
+          <span>{p.status}{updated && <Fragment>, updated <time datetime={p.updated}>{updatedLabel}</time></Fragment>}</span>
+        </p>
+      )
+    }
+    <p class="pitch">{p.pitch}</p>
+    <dl>
+      <div>
+        <dt class="label">My role</dt>
+        <dd>{p.role}</dd>
+      </div>
+      <div>
+        <dt class="label">The hard part</dt>
+        <dd>{p.hardPart}</dd>
+      </div>
+    </dl>
+    <ul class="chips" aria-label="Stack">
+      {p.stack.map((s) => <li class="chip">{s}</li>)}
+    </ul>
+    <p class="links">
+      {p.repo && <a class="btn" href={p.repo} target="_blank" rel="noopener">Code on GitHub</a>}
+      {p.privateNote && <span class="private">{p.privateNote}</span>}
+      <a class="btn btn--ember" href={p.caseUrl}>Full case study →</a>
+    </p>
+  </div>
+</article>
+
+<style>
+  .panel {
+    display: grid;
+    gap: 1.1rem;
+    align-content: start;
+  }
+  .panel--wide {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 1.5rem;
+  }
+  h3 {
+    font-size: var(--step-2);
+    margin-bottom: 0.4rem;
+  }
+  h3 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  h3 a:hover {
+    color: var(--holo);
+  }
+  .status {
+    margin-bottom: 0.6rem;
+  }
+  .pitch {
+    font-size: var(--step-1);
+    line-height: 1.4;
+    color: var(--text);
+    max-width: 38ch;
+  }
+  dl {
+    margin: 0 0 1rem;
+    display: grid;
+    gap: 0.7rem;
+  }
+  dd {
+    margin: 0;
+    color: var(--text-2);
+    max-width: 60ch;
+  }
+  .chips {
+    margin-bottom: 1.1rem;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    margin: 0;
+  }
+  .private {
+    font-family: var(--display);
+    font-size: var(--step--1);
+    color: var(--ember);
+    border: 1px dashed var(--ember-dim);
+    padding: 0.55rem 0.8rem;
+  }
+  @media (max-width: 900px) {
+    .panel--wide {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

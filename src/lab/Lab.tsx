@@ -1,0 +1,411 @@
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Canvas } from '@react-three/fiber';
+import type { CameraControls } from '@react-three/drei';
+import { Scene } from './Scene';
+import { SHOT_HOME, SHOT_OVERVIEW, SHOT_START, SHOT_WORKSTATION, shotForSelected, type Shot } from './layout';
+import type { LabData, PanelProject } from './types';
+
+/** Tech chips: hovering one links the holograms of every project that uses it. */
+const TECHS: { label: string; match: string[] }[] = [
+  { label: 'TypeScript', match: ['typescript'] },
+  { label: 'React', match: ['react'] },
+  { label: 'three.js', match: ['three.js'] },
+  { label: 'Gemini', match: ['gemini'] },
+  { label: 'PHP / Laravel', match: ['php', 'laravel'] },
+  { label: 'Java', match: ['java'] },
+  { label: 'Tailwind', match: ['tailwind'] },
+  { label: 'SQLite', match: ['sqlite', 'sqflite'] },
+  { label: 'Flutter', match: ['flutter', 'dart'] },
+];
+
+function usesTech(p: PanelProject, tech: string) {
+  const t = TECHS.find((x) => x.label === tech);
+  if (!t) return false;
+  return p.stack.some((s) => t.match.some((m) => s.toLowerCase().startsWith(m)));
+}
+
+declare global {
+  interface Window {
+    __pgShowFlat?: (reason: string, remember: boolean) => void;
+  }
+}
+
+function goFlat(reason: string, remember: boolean) {
+  window.__pgShowFlat?.(reason, remember);
+}
+
+export function Lab({ data }: { data: LabData }) {
+  const { projects, profile } = data;
+  const controls = useRef<CameraControls | null>(null);
+  const [ready, setReady] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [workstation, setWorkstation] = useState(false);
+  const [tech, setTech] = useState<string | null>(null);
+  const [pinnedTech, setPinnedTech] = useState<string | null>(null);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const aboutHeading = useRef<HTMLHeadingElement>(null);
+
+  const fly = useCallback((shot: Shot, smooth = true) => {
+    const c = controls.current;
+    if (!c) return Promise.resolve();
+    const [p, t] = shot;
+    return c.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, smooth);
+  }, []);
+
+  // Intro: sweep in from above the lab and settle on Orrery's hologram.
+  useEffect(() => {
+    if (!ready) return;
+    const c = controls.current;
+    if (!c) return;
+    let cancelled = false;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fly(SHOT_START, false);
+    if (reduced) {
+      fly(SHOT_HOME, false);
+      setIntroDone(true);
+      return;
+    }
+    c.smoothTime = 1.05;
+    const id = requestAnimationFrame(() => {
+      fly(SHOT_HOME, true).then(() => {
+        if (!cancelled) setIntroDone(true);
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(id);
+    };
+  }, [ready, fly]);
+
+  // Skip the intro with a click or any key.
+  useEffect(() => {
+    if (!ready || introDone) return;
+    const skip = () => {
+      fly(SHOT_HOME, false);
+      setIntroDone(true);
+    };
+    window.addEventListener('pointerdown', skip, { once: true });
+    window.addEventListener('keydown', skip, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', skip);
+      window.removeEventListener('keydown', skip);
+    };
+  }, [ready, introDone, fly]);
+
+  useEffect(() => {
+    if (introDone && controls.current) controls.current.smoothTime = 0.55;
+  }, [introDone]);
+
+  // Camera follows the selection.
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (!ready || !introDone) return;
+    if (firstRun.current) {
+      firstRun.current = false;
+      if (!selected && !workstation) return;
+    }
+    if (selected) {
+      const i = projects.findIndex((p) => p.slug === selected);
+      fly(shotForSelected(selected, i));
+      requestAnimationFrame(() => panelHeading.current?.focus({ preventScroll: true }));
+    } else if (workstation) {
+      fly(SHOT_WORKSTATION);
+      requestAnimationFrame(() => aboutHeading.current?.focus({ preventScroll: true }));
+    } else {
+      fly(SHOT_OVERVIEW);
+    }
+  }, [selected, workstation, ready, introDone, projects, fly]);
+
+  const select = useCallback(
+    (slug: string) => {
+      if (!introDone) {
+        fly(SHOT_HOME, false);
+        setIntroDone(true);
+      }
+      setWorkstation(false);
+      setSelected((cur) => (cur === slug ? null : slug));
+    },
+    [introDone, fly],
+  );
+  const openWorkstation = useCallback(() => {
+    setSelected(null);
+    setWorkstation(true);
+  }, []);
+  const closeAll = useCallback(() => {
+    setSelected(null);
+    setWorkstation(false);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAll();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [closeAll]);
+
+  const activeTech = tech ?? pinnedTech;
+  const highlighted = useMemo(
+    () => (activeTech ? projects.filter((p) => usesTech(p, activeTech)).map((p) => p.slug) : []),
+    [activeTech, projects],
+  );
+  const current = projects.find((p) => p.slug === selected) ?? null;
+
+  return (
+    <div className="lab">
+      <CanvasBoundary>
+        <Canvas
+          className="lab-canvas"
+          dpr={[1, 1.75]}
+          camera={{ fov: 45, near: 0.1, far: 120, position: SHOT_START[0].toArray() }}
+          gl={{ powerPreference: 'high-performance', antialias: false }}
+          aria-hidden="true"
+          onCreated={({ gl }) => {
+            gl.domElement.addEventListener('webglcontextlost', () => goFlat('webgl-failed', false), { once: true });
+            setReady(true);
+          }}
+        >
+          <Suspense fallback={null}>
+            <Scene
+              projects={projects}
+              selected={selected}
+              highlighted={highlighted}
+              controlsRef={controls}
+              workstationOpen={workstation}
+              onSelect={select}
+              onOpenWorkstation={openWorkstation}
+              onBackgroundClick={closeAll}
+            />
+          </Suspense>
+        </Canvas>
+      </CanvasBoundary>
+
+      {!ready && <p className="lab-boot">Powering up the lab</p>}
+
+      <div className="hud">
+        <header className="hud-id">
+          <h1>{profile.name}</h1>
+          <p className="hud-headline">{profile.headline}</p>
+          <p className="hud-tz">{profile.timezone}</p>
+        </header>
+
+        <nav className="hud-links" aria-label="Résumé and contact">
+          {profile.links.map((l) => (
+            <a
+              key={l.key}
+              className={`btn${l.key === 'resume' ? ' btn--ember' : ''}${l.placeholder ? ' is-placeholder' : ''}`}
+              href={l.href}
+              {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
+              title={l.placeholder ? `${l.label}: placeholder, set it in src/data/profile.ts` : undefined}
+            >
+              {l.label}
+              {l.placeholder && <span className="placeholder-tag">(soon)</span>}
+            </a>
+          ))}
+          <button type="button" className="btn hud-plain" onClick={() => goFlat('chosen', true)}>
+            Plain view
+          </button>
+        </nav>
+
+        <nav className="hud-projects frame" aria-label="Projects">
+          <h2 className="hud-h">Projects</h2>
+          <ul>
+            {projects.map((p) => (
+              <li key={p.slug}>
+                <button
+                  type="button"
+                  className={`hud-project${p.tier === 'front' ? ' is-front' : ''}${highlighted.includes(p.slug) ? ' is-lit' : ''}`}
+                  aria-pressed={selected === p.slug}
+                  onClick={() => select(p.slug)}
+                >
+                  <span className="hud-project-title">{p.title}</span>
+                  <span className="hud-project-pitch">{shortPitch(p.pitch)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="hud-actions">
+            <button type="button" className="btn" onClick={openWorkstation} aria-pressed={workstation}>
+              About me
+            </button>
+            <button type="button" className="btn" onClick={closeAll}>
+              Whole lab
+            </button>
+          </div>
+        </nav>
+
+        <div className="hud-tech frame">
+          <p className="hud-tech-hint" id="tech-hint">
+            Point at a technology to link the projects that use it
+          </p>
+          <ul className="chips" aria-describedby="tech-hint">
+            {TECHS.map((t) => (
+              <li key={t.label}>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-pressed={pinnedTech === t.label}
+                  onMouseEnter={() => setTech(t.label)}
+                  onMouseLeave={() => setTech(null)}
+                  onFocus={() => setTech(t.label)}
+                  onBlur={() => setTech(null)}
+                  onClick={() => setPinnedTech((cur) => (cur === t.label ? null : t.label))}
+                >
+                  {t.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {current && <ProjectPanels key={current.slug} project={current} headingRef={panelHeading} onClose={closeAll} />}
+        {workstation && <AboutPanel data={data} headingRef={aboutHeading} onClose={closeAll} />}
+
+        {ready && !introDone && <p className="hud-skip">Click or press any key to skip the intro</p>}
+      </div>
+    </div>
+  );
+}
+
+function shortPitch(s: string) {
+  const cut = s.split(/[,.:;]/)[0];
+  return cut.length > 64 ? cut.slice(0, 61).trimEnd() + '…' : cut;
+}
+
+function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProject; headingRef: React.RefObject<HTMLHeadingElement | null>; onClose: () => void }) {
+  const updated = p.updated
+    ? new Date(p.updated + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : null;
+  return (
+    <section className="hud-panels" aria-labelledby="hud-panel-h">
+      <div className="unfold">
+        <div className={`frame${p.slug === 'orrery' ? ' frame--ember' : ''} hud-panel`}>
+          <button type="button" className="hud-close" onClick={onClose} aria-label={`Close ${p.title} and send it back`}>
+            Close
+          </button>
+          <h2 id="hud-panel-h" ref={headingRef} tabIndex={-1}>
+            {p.title}
+          </h2>
+          {p.status && (
+            <p className="status">
+              <span>
+                {p.status}
+                {updated && (
+                  <>
+                    , updated <time dateTime={p.updated}>{updated}</time>
+                  </>
+                )}
+              </span>
+            </p>
+          )}
+          <p className="hud-pitch">{p.pitch}</p>
+          <Media project={p} />
+        </div>
+      </div>
+      <div className="unfold unfold--late">
+        <div className="frame hud-panel">
+          <dl className="hud-facts">
+            <div>
+              <dt className="label">My role</dt>
+              <dd>{p.role}</dd>
+            </div>
+            <div>
+              <dt className="label">The hard part</dt>
+              <dd>{p.hardPart}</dd>
+            </div>
+          </dl>
+          <ul className="chips" aria-label="Stack">
+            {p.stack.map((s) => (
+              <li key={s} className="chip">
+                {s}
+              </li>
+            ))}
+          </ul>
+          <p className="hud-panel-links">
+            {p.repo && (
+              <a className="btn" href={p.repo} target="_blank" rel="noopener">
+                Code on GitHub
+              </a>
+            )}
+            {p.privateNote && <span className="private-note">{p.privateNote}</span>}
+            <a className="btn btn--ember" href={p.caseUrl}>
+              Full case study →
+            </a>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Media({ project: p }: { project: PanelProject }) {
+  if (p.video) {
+    return <video className="media" src={p.video} poster={p.poster?.src} autoPlay muted loop playsInline controls aria-label={`${p.title} demo video`} />;
+  }
+  if (p.poster) {
+    return <img className="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} decoding="async" />;
+  }
+  return <div className="media-placeholder">Demo video coming soon</div>;
+}
+
+function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: React.RefObject<HTMLHeadingElement | null>; onClose: () => void }) {
+  const { profile } = data;
+  return (
+    <section className="hud-panels" aria-labelledby="hud-about-h">
+      <div className="unfold">
+        <div className="frame frame--ember hud-panel">
+          <button type="button" className="hud-close" onClick={onClose} aria-label="Close the workstation">
+            Close
+          </button>
+          <h2 id="hud-about-h" ref={headingRef} tabIndex={-1}>
+            About me
+          </h2>
+          {profile.bio ? <p className="hud-pitch">{profile.bio}</p> : <p className="placeholder">Placeholder: a 2–3 line bio goes here.</p>}
+          <p>I'm a student at the {profile.school}, in the Philippines.</p>
+          <p>{profile.aiStatement}</p>
+          <dl className="hud-facts">
+            <div>
+              <dt className="label">Looking for</dt>
+              <dd>{profile.openTo}</dd>
+            </div>
+            <div>
+              <dt className="label">Time zone</dt>
+              <dd>{profile.timezone}</dd>
+            </div>
+          </dl>
+          <p className="hud-panel-links">
+            {profile.links.map((l) => (
+              <a
+                key={l.key}
+                className={`btn${l.key === 'resume' ? ' btn--ember' : ''}${l.placeholder ? ' is-placeholder' : ''}`}
+                href={l.href}
+                {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
+              >
+                {l.label}
+                {l.placeholder && <span className="placeholder-tag">(soon)</span>}
+              </a>
+            ))}
+          </p>
+          <p>
+            <a href="/about/">Read the full About page</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** If WebGL or the scene throws, fall back to the flat view (not remembered). */
+class CanvasBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    goFlat('webgl-failed', false);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}

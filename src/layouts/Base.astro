@@ -1,0 +1,65 @@
+---
+import '../styles/global.css';
+import { profile } from '../data/profile';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** The home page decides between the 3D lab and the flat view before first paint. */
+  viewSwitch?: boolean;
+  bodyClass?: string;
+}
+
+const { title, description = `${profile.name}: ${profile.headline}`, viewSwitch = false, bodyClass = 'flat-bg' } = Astro.props;
+const fullTitle = title ? `${title} | ${profile.name}` : `${profile.name} | Full-stack developer`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#04101a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {
+      viewSwitch && (
+        <script is:inline>
+          (function () {
+            var root = document.documentElement;
+            var pref = null;
+            try {
+              pref = localStorage.getItem('pg-view');
+            } catch (e) {}
+            var small = matchMedia('(max-width: 760px), (max-height: 480px)').matches;
+            var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var webgl = false;
+            try {
+              var c = document.createElement('canvas');
+              webgl = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+            } catch (e) {}
+            var reason = '';
+            if (!webgl) reason = 'no-webgl';
+            else if (small) reason = 'small';
+            else if (pref === 'plain') reason = 'chosen';
+            else if (reduced && pref !== 'lab') reason = 'reduced-motion';
+            root.dataset.view = reason ? 'plain' : 'lab';
+            root.dataset.reason = reason;
+            root.dataset.labCapable = webgl && !small ? 'yes' : 'no';
+          })();
+        </script>
+      )
+    }
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

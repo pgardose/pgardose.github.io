@@ -1,0 +1,313 @@
+/* ---------------- 3D lab shell ---------------- */
+.lab {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lab-canvas {
+  position: absolute !important;
+  inset: 0;
+}
+.lab-boot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--step-1);
+  color: var(--holo);
+  pointer-events: none;
+}
+
+/* labels projected from the 3D scene */
+.lab-tag {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-2);
+  padding: 3px 8px;
+  border: 1px solid rgba(95, 227, 234, 0.25);
+  background: rgba(4, 16, 26, 0.7);
+  transition: opacity 0.4s;
+  user-select: none;
+}
+.lab-tag--front {
+  color: var(--holo);
+  border-color: rgba(95, 227, 234, 0.55);
+}
+.lab-tag.is-away {
+  opacity: 0;
+}
+
+/* ---------------- HUD ---------------- */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  --edge: clamp(0.9rem, 1.6vw, 1.5rem);
+}
+.hud > * {
+  pointer-events: auto;
+}
+
+.hud-id {
+  position: absolute;
+  top: var(--edge);
+  left: var(--edge);
+  max-width: 30rem;
+  text-shadow: 0 0 18px rgba(4, 16, 26, 0.9);
+}
+.hud-id h1 {
+  font-size: var(--step-2);
+  color: var(--text);
+}
+.hud-headline {
+  margin: 0.3rem 0 0.15rem;
+  font-family: var(--display);
+  font-weight: 500;
+  color: var(--holo);
+}
+.hud-tz {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+
+.hud-links {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  max-width: 46rem;
+}
+.hud-links .btn {
+  backdrop-filter: blur(6px);
+}
+.hud-plain {
+  background: transparent;
+  border-color: rgba(95, 227, 234, 0.25);
+  color: var(--text-2);
+}
+
+/* project list */
+.hud-projects {
+  position: absolute;
+  left: var(--edge);
+  top: 8.25rem;
+  width: 15.5rem;
+  max-height: calc(100vh - 8.25rem - 8rem);
+  overflow-y: auto;
+  padding: 0.9rem 0.6rem 0.8rem;
+  --frame-fill: rgba(6, 22, 33, 0.78);
+}
+.hud-h {
+  font-size: var(--step-0);
+  color: var(--text-2);
+  margin: 0 0.5rem 0.4rem;
+}
+.hud-projects ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hud-project {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 0.1rem;
+  padding: 0.45rem 0.55rem 0.5rem 0.7rem;
+  background: transparent;
+  border: 0;
+  border-left: 2px solid transparent;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.hud-project-title {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: var(--step-0);
+  color: var(--text);
+}
+.hud-project.is-front .hud-project-title {
+  color: var(--holo);
+}
+.hud-project-pitch {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.hud-project:hover,
+.hud-project:focus-visible {
+  background: rgba(95, 227, 234, 0.08);
+  border-left-color: var(--holo-dim);
+}
+.hud-project[aria-pressed='true'] {
+  background: rgba(95, 227, 234, 0.12);
+  border-left-color: var(--holo);
+}
+.hud-project.is-lit {
+  border-left-color: var(--ember);
+}
+.hud-project.is-lit .hud-project-title {
+  color: var(--ember);
+}
+.hud-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.7rem 0.5rem 0;
+}
+.hud-actions .btn {
+  padding: 0.45rem 0.7rem;
+}
+.hud-actions .btn[aria-pressed='true'] {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+
+/* tech chips */
+.hud-tech {
+  position: absolute;
+  left: 50%;
+  bottom: var(--edge);
+  transform: translateX(-50%);
+  width: min(40rem, calc(100vw - 2 * var(--edge)));
+  padding: 0.75rem 1rem 0.85rem;
+  --frame-fill: rgba(6, 22, 33, 0.78);
+}
+.hud-tech-hint {
+  margin: 0 0 0.5rem;
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+.hud-tech .chips {
+  justify-content: flex-start;
+}
+
+/* project and about panels: unfold from the holotable side */
+.hud-panels {
+  position: absolute;
+  right: var(--edge);
+  top: 5.2rem;
+  bottom: 9rem;
+  width: min(25rem, 34vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+@media (min-width: 1380px) {
+  .hud-panels {
+    bottom: var(--edge);
+  }
+}
+.unfold {
+  transform-origin: top left;
+  animation: unfold 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.unfold--late {
+  animation-delay: 0.14s;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-24deg) scaleY(0.06);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hud-panel {
+  --frame-fill: rgba(6, 22, 33, 0.9);
+  padding: 1.1rem 1.2rem 1.2rem;
+}
+.hud-panel h2 {
+  font-size: var(--step-2);
+  margin: 0 4.5rem 0.35rem 0;
+  outline: none;
+}
+.hud-panel p {
+  font-size: 0.95rem;
+}
+.hud-panel .status {
+  margin-bottom: 0.5rem;
+}
+.hud-pitch {
+  font-size: var(--step-0) !important;
+  color: var(--text);
+  line-height: 1.45;
+}
+.hud-close {
+  position: absolute;
+  top: 0.9rem;
+  right: 1rem;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: var(--step--1);
+  padding: 0.35rem 0.6rem;
+  background: transparent;
+  border: 1px solid rgba(95, 227, 234, 0.3);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.hud-close:hover {
+  color: #fff;
+  border-color: var(--holo);
+}
+.hud-facts {
+  margin: 0 0 0.9rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.hud-facts dd {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.95rem;
+}
+.hud-panel .chips {
+  margin-bottom: 0.9rem;
+}
+.hud-panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+}
+.private-note {
+  font-family: var(--display);
+  font-size: var(--step--1);
+  color: var(--ember);
+  border: 1px dashed var(--ember-dim);
+  padding: 0.5rem 0.7rem;
+}
+
+.hud-skip {
+  position: absolute;
+  left: 50%;
+  bottom: 9.5rem;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--step--1);
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+@media (max-height: 720px) {
+  .hud-project-pitch {
+    display: none;
+  }
+}

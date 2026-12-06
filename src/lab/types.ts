@@ -1,0 +1,37 @@
+/** Serializable project data shared by the static pages and the 3D lab. */
+export type PanelImage = { src: string; alt: string; width: number; height: number };
+
+export type PanelProject = {
+  slug: string;
+  title: string;
+  order: number;
+  tier: 'front' | 'back';
+  pitch: string;
+  role: string;
+  hardPart: string;
+  stack: string[];
+  status?: string;
+  /** ISO date (yyyy-mm-dd) */
+  updated?: string;
+  team?: string;
+  repo?: string;
+  privateNote?: string;
+  video?: string;
+  poster?: PanelImage;
+  caseUrl: string;
+};
+
+export type LabProfile = {
+  name: string;
+  handle: string;
+  headline: string;
+  timezone: string;
+  openTo: string;
+  school: string;
+  aiStatement: string;
+  bio: string | null;
+  email: string | null;
+  links: { key: string; label: string; href: string; placeholder: boolean; external: boolean }[];
+};
+
+export type LabData = { projects: PanelProject[]; profile: LabProfile };

@@ -1,0 +1,80 @@
+---
+import { profile } from '../data/profile';
+import ContactBar from './ContactBar.astro';
+
+interface Props {
+  /** On the home page the name is the h1. */
+  home?: boolean;
+}
+const { home = false } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="id">
+    {
+      home ? (
+        <h1 class="name">{profile.name}</h1>
+      ) : (
+        <a class="name" href="/">
+          {profile.name}
+        </a>
+      )
+    }
+    <p class="headline">{profile.headline}</p>
+  </div>
+  <nav aria-label="Site">
+    <a href="/#projects">Projects</a>
+    <a href="/about/">About</a>
+  </nav>
+  <ContactBar class="contacts" />
+</header>
+
+<style>
+  .site-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem 2rem;
+    align-items: end;
+    padding: 2rem clamp(1rem, 4vw, 3rem) 1.5rem;
+    border-bottom: 1px solid var(--holo-faint);
+  }
+  .name {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: var(--step-2);
+    line-height: 1.1;
+    color: var(--text);
+    text-decoration: none;
+    margin: 0;
+  }
+  a.name:hover {
+    color: var(--holo);
+  }
+  .headline {
+    margin: 0.35rem 0 0;
+    color: var(--holo);
+    font-family: var(--display);
+    font-weight: 500;
+  }
+  nav {
+    display: flex;
+    gap: 1.25rem;
+    font-family: var(--display);
+    font-weight: 500;
+  }
+  nav a {
+    color: var(--text-2);
+    text-decoration: none;
+  }
+  nav a:hover {
+    color: var(--holo);
+  }
+  .contacts {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 640px) {
+    .site-header {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

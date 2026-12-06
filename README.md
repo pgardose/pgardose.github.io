@@ -1,0 +1,28 @@
+# pgardose.github.io
+
+Portfolio of Pearl Kristian M. Gardose: a 3D holographic "lab" (React Three Fiber) with a flat fallback, built with Astro and deployed to GitHub Pages.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # type-check + static build into dist/
+npm run preview  # serve dist/
+```
+
+## Where things live
+
+- `src/data/profile.ts`: name, headline, contact links. **Placeholders** (email, LinkedIn, résumé, bio) are `null` here; fill them in and the site updates everywhere.
+- `src/content/projects/*.md`: one file per project. The frontmatter feeds the lab's holotable panels and the flat view; the Markdown body is the case-study page at `/projects/<slug>/`.
+  - Add a demo video: put a compressed MP4/WebM in `public/media/` and set `video: /media/<file>.mp4`.
+  - Add screenshots: put images in `src/assets/projects/<slug>/` and list them under `screenshots:`.
+- `src/lab/`: the 3D lab (scene, holograms, HUD). It is loaded with a dynamic import only when the browser gets the 3D view.
+
+## Fallback rules
+
+The flat view is shown when the screen is phone-sized, `prefers-reduced-motion` is set, WebGL is missing or fails, or the visitor chose "Plain view" (remembered in localStorage).
+
+## Deploy
+
+Pushing to `main` runs `.github/workflows/deploy.yml` (`withastro/action` + `actions/deploy-pages`). In the repo's Settings → Pages, Source must be **GitHub Actions**.

@@ -1,207 +1,183 @@
 ---
 import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import ContactBar from '../components/ContactBar.astro';
+import Pads from '../components/Pads.astro';
+import Pipeline from '../components/Pipeline.astro';
 import { profile } from '../data/profile';
 ---
 
 <Base title="About" description={`About ${profile.name}. ${profile.openTo}`}>
-  <SiteHeader />
+  <SiteHeader current="about" />
   <main id="main" class="about">
-    <h1>About me</h1>
-
-    <section class="block" aria-label="Bio">
-      <p class="bio">{profile.bio}</p>
-      <p>{profile.role}, based in the {profile.location}.</p>
-      <p>{profile.aiStatement}</p>
+    <section class="block-sec intro" aria-labelledby="about-h">
+      <h1 id="about-h">About me</h1>
+      <div class="intro-grid">
+        <div>
+          <p class="bio">{profile.bio}</p>
+          <p>{profile.role}, based in the {profile.location}.</p>
+          <p class="muted">{profile.aiStatement}</p>
+        </div>
+        <dl class="spec">
+          <div>
+            <dt>Looking for</dt>
+            <dd>{profile.openTo}</dd>
+          </div>
+          <div>
+            <dt>Time zone</dt>
+            <dd>{profile.timezone}</dd>
+          </div>
+          <div>
+            <dt>Certification</dt>
+            <dd>{profile.certification}</dd>
+          </div>
+          <div>
+            <dt>Daily setup</dt>
+            <dd>{profile.tools.join(', ')}</dd>
+          </div>
+        </dl>
+      </div>
     </section>
 
-    <dl class="facts frame">
-      <div>
-        <dt class="label">Looking for</dt>
-        <dd>{profile.openTo}</dd>
-      </div>
-      <div>
-        <dt class="label">Time zone</dt>
-        <dd>{profile.timezone}</dd>
-      </div>
-      <div>
-        <dt class="label">Certification</dt>
-        <dd>{profile.certification}</dd>
-      </div>
-      <div>
-        <dt class="label">Daily setup</dt>
-        <dd>{profile.tools.join(', ')}</dd>
-      </div>
-    </dl>
-
-    <section class="block" aria-labelledby="working-h">
-      <h2 id="working-h">What I'm working on</h2>
-      <ul class="working">
-        {
-          profile.workingOn.map((w) => (
-            <li>
-              <strong>{w.title}:</strong> {w.text}
-            </li>
-          ))
-        }
-      </ul>
+    <section class="block-sec" id="roadmap" aria-labelledby="roadmap-h">
+      <h2 class="sec-h" id="roadmap-h">Building a GPU from scratch</h2>
+      <p class="sec-p">My hardware roadmap, one stage at a time. Each stage runs on real hardware before the next one starts.</p>
+      <Pipeline labelledby="roadmap-h" />
     </section>
 
-    <section class="block" aria-labelledby="headed-h">
-      <h2 id="headed-h">Where I'm headed</h2>
-      {profile.headedTo.map((p) => <p>{p}</p>)}
-    </section>
+    <div class="pair">
+      <section class="block-sec" aria-labelledby="working-h">
+        <h2 class="sec-h" id="working-h">What I'm working on</h2>
+        <ul class="working">
+          {
+            profile.workingOn.map((w) => (
+              <li>
+                <strong>{w.title}</strong>
+                <span>{w.text}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
 
-    <section class="block" aria-labelledby="roadmap-h">
-      <h2 id="roadmap-h">Building a GPU from scratch</h2>
-      <p class="sub">My hardware roadmap, one stage at a time.</p>
-      <ol class="roadmap">
-        {
-          profile.roadmap.map((r) => (
-            <li class:list={[r.status && 'is-current']}>
-              <span class="step">{r.step}</span>
-              {r.status && <span class="status">{r.status}</span>}
-            </li>
-          ))
-        }
-      </ol>
-    </section>
+      <section class="block-sec" aria-labelledby="headed-h">
+        <h2 class="sec-h" id="headed-h">Where I'm headed</h2>
+        {profile.headedTo.map((p) => <p>{p}</p>)}
+      </section>
+    </div>
 
-    <section class="block" aria-labelledby="stack-h">
-      <h2 id="stack-h">Stack</h2>
-      <p class="label">Languages</p>
+    <section class="block-sec" aria-labelledby="stack-h">
+      <h2 class="sec-h" id="stack-h">Stack</h2>
+      <h3 class="label">Languages</h3>
       <ul class="chips stack-row">{profile.stack.languages.map((l) => <li class="chip">{l}</li>)}</ul>
-      <p class="label">Frameworks and data</p>
+      <h3 class="label">Frameworks and data</h3>
       <ul class="chips stack-row">{profile.stack.frameworks.map((l) => <li class="chip">{l}</li>)}</ul>
     </section>
 
-    <section id="resume" class="block" aria-labelledby="resume-h">
-      <h2 id="resume-h">Résumé</h2>
-      {
-        profile.resume ? (
-          <p>
-            <a class="btn btn--ember" href={profile.resume}>Download my résumé (PDF)</a>
-          </p>
-        ) : (
-          <p class="placeholder">Placeholder: the résumé PDF is coming soon. Add it to /public and set `resume` in src/data/profile.ts.</p>
-        )
-      }
-    </section>
+    <div class="pair">
+      <section id="resume" class="block-sec" aria-labelledby="resume-h">
+        <h2 class="sec-h" id="resume-h">Résumé</h2>
+        {
+          profile.resume ? (
+            <p>
+              <a class="btn btn--gold" href={profile.resume}>
+                Download my résumé (PDF)
+              </a>
+            </p>
+          ) : (
+            <p class="placeholder">The résumé PDF is coming soon.</p>
+          )
+        }
+      </section>
 
-    <section id="contact" class="block" aria-labelledby="contact-h">
-      <h2 id="contact-h">Contact</h2>
-      <p>{profile.collaborate}</p>
-      {profile.email && <p>Email me at <a href={`mailto:${profile.email}`}>{profile.email}</a>.</p>}
-      {profile.linkedin && <p>Find me on <a href={profile.linkedin} target="_blank" rel="noopener">LinkedIn</a>.</p>}
-      <p>
-        My code is on <a href={profile.github} target="_blank" rel="noopener">GitHub as {profile.handle}</a>.
-      </p>
-      <ContactBar />
-    </section>
+      <section id="contact" class="block-sec" aria-labelledby="contact-h">
+        <h2 class="sec-h" id="contact-h">Contact</h2>
+        <p>{profile.collaborate}</p>
+        {
+          profile.email && (
+            <p>
+              Email me at <a href={`mailto:${profile.email}`}>{profile.email}</a>.
+            </p>
+          )
+        }
+        <p>
+          My code is on <a href={profile.github} target="_blank" rel="noopener">GitHub as {profile.handle}</a>.
+        </p>
+        <Pads label="Contact links" class="contact-pads" />
+      </section>
+    </div>
   </main>
 </Base>
 
 <style>
   .about {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
+    padding-top: var(--edge);
   }
   h1 {
-    font-size: var(--step-3);
-    margin-bottom: 1.5rem;
+    font: 800 clamp(3rem, 8vw, 6.5rem) / 0.9 var(--display);
+    letter-spacing: -0.02em;
+    margin: 0 0 2rem;
   }
-  h2 {
-    font-size: var(--step-2);
-    margin-bottom: 0.75rem;
-    color: var(--holo);
-  }
-  .block {
-    margin-bottom: 2.75rem;
-    scroll-margin-top: 1.5rem;
+  .intro-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 2rem clamp(2rem, 5vw, 5rem);
+    align-items: start;
   }
   .bio {
-    font-size: var(--step-1);
-    line-height: 1.45;
+    font: 500 clamp(1.25rem, 2vw, 1.55rem) / 1.35 var(--display);
+    color: var(--trace);
   }
-  .sub {
+  .muted {
     color: var(--text-2);
   }
-  .facts {
+  .pair {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1.25rem 2rem;
-    margin: 0 0 2.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 var(--edge);
+    gap: var(--edge);
   }
-  dd {
-    margin: 0;
-    color: var(--text-2);
+  .pair > .block-sec {
+    margin: 0 0 var(--edge);
   }
   .working {
-    padding-left: 1.2rem;
-    margin: 0;
-  }
-  .working li {
-    margin-bottom: 0.55em;
-    color: var(--text-2);
-  }
-  .working li::marker {
-    color: var(--holo-dim);
-  }
-  .working strong {
-    color: var(--text);
-  }
-
-  /* the roadmap is a real sequence, so it is numbered and drawn as a track */
-  .roadmap {
     list-style: none;
-    counter-reset: stage;
     margin: 0;
     padding: 0;
-    border-left: 1px solid var(--holo-dim);
+    display: grid;
+    gap: 1rem;
   }
-  .roadmap li {
-    counter-increment: stage;
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.75rem;
-    padding: 0.55rem 0 0.55rem 1.6rem;
+  .working li {
+    display: grid;
+    gap: 0.15rem;
+    padding-left: 1rem;
+    border-left: 1px solid var(--trace-dim);
     color: var(--text-2);
   }
-  .roadmap li::before {
-    content: counter(stage);
-    position: absolute;
-    left: -0.8rem;
-    top: 0.5rem;
-    width: 1.6rem;
-    height: 1.6rem;
-    display: grid;
-    place-items: center;
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 0.8rem;
-    color: var(--holo);
-    background: var(--void);
-    border: 1px solid var(--holo-dim);
-    border-radius: 50%;
-  }
-  .roadmap li.is-current {
+  .working strong {
+    font: 700 1.0625rem var(--display);
     color: var(--text);
   }
-  .roadmap li.is-current::before {
-    color: var(--void);
-    background: var(--ember);
-    border-color: var(--ember);
-    box-shadow: 0 0 12px var(--ember);
-  }
-  .step {
-    font-family: var(--display);
-    font-weight: 500;
-  }
   .stack-row {
-    margin-bottom: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  /* away from the die edge, pads have no bond wires */
+  .contact-pads {
+    --bond: 0px;
+    margin-top: 2rem;
+  }
+  .sec-h + .label {
+    margin-top: 1.5rem;
+  }
+  .label {
+    margin-bottom: 0.6rem;
+  }
+  @media (max-width: 860px) {
+    .intro-grid,
+    .pair {
+      grid-template-columns: 1fr;
+    }
+    .pair {
+      gap: 0;
+    }
   }
 </style>

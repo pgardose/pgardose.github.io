@@ -327,6 +327,31 @@ button.chip[aria-pressed='true'] {
 .pad.is-placeholder::before {
   background: var(--text-2);
 }
+/* phones: one swipeable row; the padding keeps the bond wires inside the scroller */
+@media (max-width: 520px) {
+  .pads-nav {
+    min-width: 0;
+  }
+  .pads {
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-top: var(--bond, 1.4rem);
+    margin-top: calc(-1 * var(--bond, 1.4rem));
+    margin-right: -1rem;
+    padding-right: 1rem;
+  }
+  .pads::-webkit-scrollbar {
+    display: none;
+  }
+  .pads li {
+    flex: none;
+  }
+  .pad {
+    padding: 0.55rem 0.7rem;
+  }
+}
 .pad.is-placeholder:hover,
 .pad.is-placeholder:focus-visible {
   color: var(--text);
@@ -398,6 +423,58 @@ button.chip[aria-pressed='true'] {
   color: var(--gold);
   font-size: 0.9375rem;
   margin: 0 0 0.2rem;
+}
+
+/* ---------- sections on the wafer ---------- */
+.block-sec {
+  position: relative;
+  margin: 0 var(--edge) var(--edge);
+  padding: 3.5rem clamp(1.2rem, 4vw, 4rem) 3rem;
+  background: rgba(11, 26, 38, 0.72);
+  border: 1px solid var(--trace-dim);
+  scroll-margin-top: var(--edge);
+}
+.sec-h {
+  font: 700 clamp(2rem, 4vw, 3rem) / 1 var(--display);
+  margin: 0 0 0.6rem;
+}
+.sec-p {
+  color: var(--text-2);
+  margin: 0 0 2.2rem;
+  max-width: 60ch;
+}
+
+@media (max-width: 520px) {
+  .block-sec {
+    padding-inline: 1rem;
+  }
+}
+
+/* datasheet specification table: label and value rows on hairlines */
+.spec {
+  margin: 0;
+  display: grid;
+  border-top: 1px solid var(--trace-dim);
+}
+.spec > div {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr);
+  gap: 0.25rem 1.25rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--trace-dim);
+}
+.spec dt {
+  font: 500 0.9375rem/1.5 var(--display);
+  color: var(--gold);
+}
+.spec dd {
+  margin: 0;
+  color: var(--text-2);
+}
+@media (max-width: 520px) {
+  .spec > div {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- pages other than home: a quiet wafer with a faint routing grid ---------- */

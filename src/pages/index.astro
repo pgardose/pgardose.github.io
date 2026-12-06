@@ -4,6 +4,7 @@ import DieHero from '../components/DieHero.astro';
 import WiringCanvas from '../components/WiringCanvas.astro';
 import Floorplan from '../components/Floorplan.astro';
 import DieZoom from '../components/DieZoom.astro';
+import Pipeline from '../components/Pipeline.astro';
 import { getProjects, toPanel } from '../data/projects';
 import { profile, contactLinks } from '../data/profile';
 import type { LabData } from '../lab/types';
@@ -49,6 +50,13 @@ const labData: LabData = {
       <DieHero blocks={panels.length} nets={nets.length} />
 
       <Floorplan projects={panels} />
+
+      <section class="block-sec" aria-labelledby="road-h">
+        <h2 class="sec-h" id="road-h">Building a GPU from scratch</h2>
+        <p class="sec-p">The long project, moving down the stack. Each stage runs on real hardware before the next one starts.</p>
+        <Pipeline labelledby="road-h" />
+        <p class="road-more"><a href="/about/#roadmap">Why, and what I'm working on now</a></p>
+      </section>
     </main>
     <DieZoom projects={panels} />
     <footer class="flat-footer">
@@ -168,6 +176,10 @@ const labData: LabData = {
     }
   }
 
+  .road-more {
+    margin: 2.5rem 0 0;
+    font: 500 1rem var(--display);
+  }
   .flat-footer {
     margin: 0 var(--edge);
     padding: 0.5rem 0 2rem;

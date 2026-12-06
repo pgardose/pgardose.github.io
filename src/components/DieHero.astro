@@ -1,12 +1,12 @@
 ---
-import { profile, contactLinks } from '../data/profile';
+import { profile } from '../data/profile';
+import Pads from './Pads.astro';
 
 interface Props {
   blocks: number;
   nets: number;
 }
 const { blocks, nets } = Astro.props;
-const pads = contactLinks();
 const [line1, line2] = profile.nameLines;
 ---
 
@@ -14,23 +14,7 @@ const [line1, line2] = profile.nameLines;
   <div class="scan" aria-hidden="true"></div>
 
   <div class="die-top">
-    <nav aria-label="Résumé and contact">
-      <ul class="pads">
-        {
-          pads.map((l) => (
-            <li>
-              <a
-                class:list={['pad', l.placeholder && 'is-placeholder']}
-                href={l.href}
-                {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
-              >
-                {l.placeholder ? `${l.label} (coming soon)` : l.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+    <Pads />
     <nav class="die-nav" aria-label="Site">
       <a href="#projects">Projects</a>
       <a href="/about/">About</a>
@@ -225,18 +209,9 @@ const [line1, line2] = profile.nameLines;
   :global(html[data-boot='run']) .split-name span + span {
     animation-delay: 0.4s;
   }
-  :global(html[data-boot='run']) .pad::before {
+  :global(html[data-boot='run']) .die :global(.pad::before) {
     animation: bond 0.45s ease-out both;
     animation-delay: calc(1s + var(--i, 0) * 0.1s);
-  }
-  li:nth-child(2) .pad {
-    --i: 1;
-  }
-  li:nth-child(3) .pad {
-    --i: 2;
-  }
-  li:nth-child(4) .pad {
-    --i: 3;
   }
   @keyframes scan {
     0% {
@@ -290,26 +265,8 @@ const [line1, line2] = profile.nameLines;
     .die-top {
       gap: 0.8rem 1rem;
     }
-    /* one swipeable row of pads; the padding keeps the bond wires inside the scroller */
-    .pads {
-      gap: 0.5rem;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-top: 1.4rem;
-      margin-top: -1.4rem;
-      margin-right: -1rem;
-      padding-right: 1rem;
-    }
-    .pads li {
-      flex: none;
-    }
-    nav:first-child {
-      min-width: 0;
+    .die-top :global(.pads-nav) {
       width: 100%;
-    }
-    .pad {
-      padding: 0.55rem 0.7rem;
     }
   }
 </style>

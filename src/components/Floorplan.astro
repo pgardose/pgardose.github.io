@@ -165,24 +165,6 @@ const shortDate = (iso: string) =>
 </script>
 
 <style>
-  .block-sec {
-    position: relative;
-    margin: 0 var(--edge) var(--edge);
-    padding: 3.5rem clamp(1.2rem, 4vw, 4rem) 3rem;
-    background: rgba(11, 26, 38, 0.72);
-    border: 1px solid var(--trace-dim);
-    scroll-margin-top: var(--edge);
-  }
-  .sec-h {
-    font: 700 clamp(2rem, 4vw, 3rem) / 1 var(--display);
-    margin: 0 0 0.6rem;
-  }
-  .sec-p {
-    color: var(--text-2);
-    margin: 0 0 2.2rem;
-    max-width: 60ch;
-  }
-
   .floor-wrap {
     position: relative;
   }
@@ -378,9 +360,6 @@ const shortDate = (iso: string) =>
     }
   }
   @media (max-width: 520px) {
-    .block-sec {
-      padding-inline: 1rem;
-    }
     .blk.core {
       padding: 1.3rem 1.2rem;
     }

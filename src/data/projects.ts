@@ -1,6 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { getImage } from 'astro:assets';
 import type { PanelProject } from '../lab/types';
+import { netsForStack } from './tech';
 
 export type ProjectEntry = CollectionEntry<'projects'>;
 
@@ -40,6 +41,7 @@ export async function toPanel(entry: ProjectEntry): Promise<PanelProject> {
     role: d.role,
     hardPart: d.hardPart,
     stack: d.stack,
+    nets: netsForStack(d.stack),
     status: d.status,
     updated: d.updated ? isoDate(d.updated) : undefined,
     team: d.team,

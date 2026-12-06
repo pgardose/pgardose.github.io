@@ -8,11 +8,15 @@
  */
 export const profile = {
   name: 'Pearl Kristian M. Gardose',
+  /** The giant split name: solid first line, outlined second line. */
+  nameLines: ['Pearl Kristian', 'M. Gardose'] as [string, string],
   handle: 'pgardose',
   headline: 'Full-stack developer who builds AI-powered tools.',
   /** Shown instead of a school name, on purpose. */
   role: 'Student developer',
   location: 'Philippines',
+  /** IANA zone for the live local clock */
+  clockZone: 'Asia/Manila',
   timezone: 'UTC+8, overlaps with APAC and US evenings.',
   openTo: 'Open to internships now, and junior or full-time roles. Philippines or remote/international.',
   bio:

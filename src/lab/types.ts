@@ -10,6 +10,8 @@ export type PanelProject = {
   role: string;
   hardPart: string;
   stack: string[];
+  /** stack folded into nets (src/data/tech.ts): what a tech pin routes to */
+  nets: string[];
   status?: string;
   /** ISO date (yyyy-mm-dd) */
   updated?: string;
@@ -23,6 +25,7 @@ export type PanelProject = {
 
 export type LabProfile = {
   name: string;
+  nameLines: [string, string];
   handle: string;
   headline: string;
   timezone: string;

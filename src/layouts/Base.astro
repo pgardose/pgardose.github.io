@@ -50,6 +50,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             else if (reduced && pref !== 'lab') reason = 'reduced-motion';
             root.dataset.view = reason ? 'plain' : 'lab';
             root.dataset.reason = reason;
+            // The die's boot sequence plays once per visit, never under reduced motion.
+            var booted = false;
+            try {
+              booted = sessionStorage.getItem('pg-booted') === '1';
+            } catch (e) {}
+            root.dataset.boot = reduced || booted ? 'done' : 'run';
             root.dataset.labCapable = webgl ? 'yes' : 'no';
           })();
         </script>

@@ -144,6 +144,13 @@ code {
 }
 .split-name > span {
   display: block;
+  white-space: nowrap;
+}
+/* narrow phones: size the name to the screen so each line stays whole */
+@media (max-width: 520px) {
+  .split-name {
+    font-size: 14.6vw;
+  }
 }
 .split-name .outline {
   color: transparent;
@@ -151,23 +158,31 @@ code {
 }
 
 /* ---------- pin-1 chamfer ---------- */
-/* A 1px border that follows the cut corner: the edge colour is the background,
-   the fill sits on ::before, inset by 1px with the same clip. */
+/* The element is clipped; ::before draws the 1px edge, including the diagonal
+   across the cut corner, so translucent fills work too. */
 .chamfer {
   --chamfer-edge: var(--trace-dim);
-  --chamfer-fill: var(--substrate);
   position: relative;
-  isolation: isolate;
   clip-path: polygon(var(--pin1) 0, 100% 0, 100% 100%, 0 100%, 0 var(--pin1));
-  background: var(--chamfer-edge);
 }
 .chamfer::before {
   content: '';
   position: absolute;
-  inset: 1px;
-  z-index: -1;
-  background: var(--chamfer-fill);
-  clip-path: polygon(calc(var(--pin1) - 0.4px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--pin1) - 0.4px));
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+        135deg,
+        transparent calc(50% - 0.8px),
+        var(--chamfer-edge) calc(50% - 0.8px) calc(50% + 0.8px),
+        transparent calc(50% + 0.8px)
+      )
+      0 0 / var(--pin1) var(--pin1) no-repeat,
+    linear-gradient(var(--chamfer-edge), var(--chamfer-edge)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--chamfer-edge), var(--chamfer-edge)) 0 100% / 100% 1px no-repeat,
+    linear-gradient(var(--chamfer-edge), var(--chamfer-edge)) 0 0 / 1px 100% no-repeat,
+    linear-gradient(var(--chamfer-edge), var(--chamfer-edge)) 100% 0 / 1px 100% no-repeat;
 }
 
 /* ---------- square panel ---------- */
@@ -368,14 +383,13 @@ button.chip[aria-pressed='true'] {
     repeating-linear-gradient(-45deg, transparent 0 10px, rgba(224, 178, 92, 0.05) 10px 20px),
     rgba(5, 14, 22, 0.6);
 }
-/* chamfered media frame: wrap an image, video or placeholder in .media-frame */
+/* chamfered media frame: <div class="chamfer media-frame"> around an image, video or placeholder */
 .media-frame {
   --chamfer-edge: var(--gold-deep);
-  --chamfer-fill: var(--wafer);
-  padding: 1px;
+  background: var(--wafer);
 }
-.media-frame > * {
-  clip-path: polygon(calc(var(--pin1) - 0.4px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--pin1) - 0.4px));
+.media-frame > .media {
+  display: block;
 }
 
 .label {

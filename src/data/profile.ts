@@ -14,6 +14,8 @@ export const profile = {
   headline: 'Full-stack developer who builds AI-powered tools.',
   /** Shown instead of a school name, on purpose. */
   role: 'Student developer',
+  /** Current job, shown on the About page */
+  currently: 'Part-time full-stack developer at NuvoraSolution',
   location: 'Philippines',
   /** IANA zone for the live local clock */
   clockZone: 'Asia/Manila',

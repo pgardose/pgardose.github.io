@@ -3,7 +3,7 @@ title: Orrery
 order: 1
 tier: front
 pitch: A 3D galaxy map of your codebase that turns into a control surface for Claude Code.
-blurb: A 3D map of your codebase that steers Claude Code
+blurb: A 3D map of a codebase that steers Claude Code
 role: Personal project. I designed it and wrote the code, from the parsers to the 3D view.
 hardPart: Building the map from real imports, parsed with tree-sitter across four languages, so it is precise enough to plan a change on.
 stack: [TypeScript, React, three.js, react-force-graph-3d, tree-sitter, Claude Agent SDK, MCP]

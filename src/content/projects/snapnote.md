@@ -7,7 +7,7 @@ blurb: Photograph your notes; math comes back as LaTeX
 role: Main developer; a classmate also contributed.
 hardPart: Keeping math intact from a photo to the screen, transcribed as LaTeX and rendered in the app, while everything stays on the phone.
 stack: [Flutter, Dart, sqflite, Gemini]
-team: Team of 2
+team: Main developer, with a classmate
 ---
 
 ## What it does

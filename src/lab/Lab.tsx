@@ -293,17 +293,8 @@ export function Lab({ data }: { data: LabData }) {
       {!ready && <p className="lab-boot">Powering up the lab</p>}
 
       <div className="hud">
-        <header className="hud-id">
-          <h1 className="split-name hud-name">
-            <span>{profile.nameLines[0]}</span>{' '}
-            <span className="outline">{profile.nameLines[1]}</span>
-          </h1>
-          <p className="hud-headline">{profile.headline}</p>
-          <p className="hud-tz">{profile.timezone}</p>
-        </header>
-
         <nav className="hud-links" aria-label="Résumé and contact">
-          <ul className="pads">
+          <ul className="pads" ref={edgeFade}>
             {profile.links.map((l) => (
               <li key={l.key}>
                 <a
@@ -321,38 +312,51 @@ export function Lab({ data }: { data: LabData }) {
           </button>
         </nav>
 
-        <nav className="hud-projects frame" aria-label="Projects">
-          <h2 className="hud-h">Projects</h2>
-          <ul>
-            {projects.map((p) => (
-              <li key={p.slug}>
-                <button
-                  type="button"
-                  className={`hud-project${p.tier === 'front' ? ' is-front' : ''}${highlighted.includes(p.slug) ? ' is-lit' : ''}`}
-                  aria-pressed={selected === p.slug}
-                  onClick={() => select(p.slug)}
-                >
-                  <span className="hud-project-title">{p.title}</span>
-                  <span className="hud-project-pitch">{shortPitch(p.pitch)}</span>
+        {/* one flow column: the project list starts wherever the name block ends */}
+        <div className="hud-side">
+          <header className="hud-id">
+            <h1 className="split-name hud-name">
+              <span>{profile.nameLines[0]}</span> <span className="outline">{profile.nameLines[1]}</span>
+            </h1>
+            <p className="hud-headline">{profile.headline}</p>
+            <p className="hud-tz">{profile.timezone}</p>
+          </header>
+
+          <nav className="hud-projects frame" aria-label="Projects">
+            <h2 className="hud-h">Projects</h2>
+            <div className="hud-scroll" ref={edgeFade}>
+              <ul>
+                {projects.map((p) => (
+                  <li key={p.slug}>
+                    <button
+                      type="button"
+                      className={`hud-project${p.tier === 'front' ? ' is-front' : ''}${highlighted.includes(p.slug) ? ' is-lit' : ''}`}
+                      aria-pressed={selected === p.slug}
+                      onClick={() => select(p.slug)}
+                    >
+                      <span className="hud-project-title">{p.title}</span>
+                      <span className="hud-project-pitch">{shortPitch(p.pitch)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="hud-actions">
+                <button type="button" className="btn" onClick={openWorkstation} aria-pressed={workstation}>
+                  About me
                 </button>
-              </li>
-            ))}
-          </ul>
-          <div className="hud-actions">
-            <button type="button" className="btn" onClick={openWorkstation} aria-pressed={workstation}>
-              About me
-            </button>
-            <button type="button" className="btn" onClick={closeAll}>
-              Whole lab
-            </button>
-          </div>
-        </nav>
+                <button type="button" className="btn" onClick={closeAll}>
+                  Whole lab
+                </button>
+              </div>
+            </div>
+          </nav>
+        </div>
 
         <div className="hud-tech frame">
           <p className="hud-tech-hint" id="tech-hint">
             Pick a technology to route it to every project that uses it
           </p>
-          <ul className="chips" aria-describedby="tech-hint">
+          <ul className="chips" aria-describedby="tech-hint" ref={edgeFade}>
             {shownNets.map((t) => (
               <li key={t}>
                 <button
@@ -401,6 +405,28 @@ export function Lab({ data }: { data: LabData }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Horizontal scrollers on phones: fade whichever edge has more content past it,
+ * so a row that scrolls looks like it does. (React 19 ref callback with cleanup.)
+ */
+function edgeFade(el: HTMLElement | null) {
+  if (!el) return;
+  const update = () => {
+    const more = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('fade-l', more > 2 && el.scrollLeft > 2);
+    el.classList.toggle('fade-r', more > 2 && el.scrollLeft < more - 2);
+  };
+  update();
+  el.addEventListener('scroll', update, { passive: true });
+  const ro = new ResizeObserver(update);
+  ro.observe(el);
+  for (const child of el.children) ro.observe(child);
+  return () => {
+    el.removeEventListener('scroll', update);
+    ro.disconnect();
+  };
 }
 
 function shortPitch(s: string) {

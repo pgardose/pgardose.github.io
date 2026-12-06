@@ -81,6 +81,10 @@ const labData: LabData = {
     const reasons: Record<string, string> = {
       'no-webgl': 'Showing the plain view because this browser can’t run the 3D lab.',
       'reduced-motion': 'Showing the plain view because your system asks for reduced motion.',
+      'small-screen': 'Showing the plain view because this screen is small. The 3D lab still works here if you want it.',
+      touch: 'Showing the plain view because this is a touch screen. The 3D lab still works here if you want it.',
+      'save-data': 'Showing the plain view because Data Saver is on. The 3D lab downloads a lot more.',
+      'low-memory': 'Showing the plain view to go easy on this device. The 3D lab still works here if you want it.',
       'webgl-failed': 'The 3D lab couldn’t start here, so this is the plain view.',
     };
 

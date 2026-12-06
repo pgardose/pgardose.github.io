@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import DieHero from '../components/DieHero.astro';
 import WiringCanvas from '../components/WiringCanvas.astro';
-import ProjectPanel from '../components/ProjectPanel.astro';
+import Floorplan from '../components/Floorplan.astro';
 import { getProjects, toPanel } from '../data/projects';
 import { profile, contactLinks } from '../data/profile';
 import type { LabData } from '../lab/types';
@@ -10,8 +10,6 @@ import { allNets } from '../data/tech';
 
 const entries = await getProjects();
 const panels = await Promise.all(entries.map(toPanel));
-const front = panels.filter((p) => p.tier === 'front');
-const back = panels.filter((p) => p.tier === 'back');
 const nets = allNets(panels);
 
 const labData: LabData = {
@@ -49,16 +47,7 @@ const labData: LabData = {
     <main id="main">
       <DieHero blocks={panels.length} nets={nets.length} />
 
-      <section id="projects" class="flat-main" aria-labelledby="projects-h">
-        <h2 id="projects-h" class="section-h">Projects</h2>
-        <div class="front">
-          {front.map((p) => <ProjectPanel project={p} wide />)}
-        </div>
-        <h2 class="section-h section-h--minor">More projects</h2>
-        <div class="back">
-          {back.map((p) => <ProjectPanel project={p} />)}
-        </div>
-      </section>
+      <Floorplan projects={panels} />
     </main>
     <footer class="flat-footer">
       <p>Built with Astro and React Three Fiber. <a href="/about/">About me</a></p>
@@ -152,7 +141,7 @@ const labData: LabData = {
     display: block;
     position: fixed;
     inset: 0;
-    background: var(--void);
+    background: var(--wafer);
   }
   :global(html[data-view='lab']) #flat {
     display: none;
@@ -176,7 +165,7 @@ const labData: LabData = {
   .lab-loading-title {
     font-family: var(--display);
     font-size: var(--step-1);
-    color: var(--holo);
+    color: var(--trace);
     animation: pulse 1.4s ease-in-out infinite;
   }
   @keyframes pulse {
@@ -185,57 +174,10 @@ const labData: LabData = {
     }
   }
 
-  .flat-main {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
-  }
-  .reason {
-    color: var(--text-2);
-    font-size: var(--step--1);
-    margin-bottom: 0.5rem;
-  }
-  .lab-switch {
-    margin-bottom: 1.5rem;
-  }
-  .intro {
-    margin: 1rem 0 3rem;
-  }
-  .lede {
-    font-size: var(--step-1);
-    line-height: 1.45;
-    max-width: 52ch;
-  }
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    color: var(--holo);
-    font-family: var(--display);
-    font-weight: 500;
-  }
-  .section-h {
-    font-size: var(--step-3);
-    margin: 0 0 1.25rem;
-  }
-  .section-h--minor {
-    font-size: var(--step-2);
-    margin-top: 3rem;
-    color: var(--text-2);
-  }
-  .front {
-    display: grid;
-    gap: 1.5rem;
-  }
-  .back {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: 1.25rem;
-  }
   .flat-footer {
-    border-top: 1px solid var(--holo-faint);
-    padding: 1.5rem clamp(1rem, 4vw, 3rem);
+    margin: 0 var(--edge);
+    padding: 0.5rem 0 2rem;
+    font: 500 0.9375rem var(--display);
     color: var(--text-2);
-    font-size: var(--step--1);
   }
 </style>

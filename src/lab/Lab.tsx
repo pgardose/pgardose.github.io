@@ -345,7 +345,7 @@ export function Lab({ data }: { data: LabData }) {
                   About me
                 </button>
                 <button type="button" className="btn" onClick={closeAll}>
-                  Whole lab
+                  Overview
                 </button>
               </div>
             </div>

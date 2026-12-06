@@ -11,9 +11,10 @@
   --wafer: #050e16; /* page background */
   --substrate: #0b1a26; /* die and panel surfaces */
   --trace: #7fd3dc; /* hologram lines, links, nets */
-  --trace-dim: #23505b; /* block outlines, resting wires */
+  --trace-dim: #23505b; /* resting wires, hairlines */
+  --trace-edge: #356d78; /* outlines of things you click: blocks, pins (3.2:1 on a block) */
   --trace-faint: rgba(127, 211, 220, 0.12);
-  --gold: #e0b25c; /* bond pads, selected/active, "in development", focus */
+  --gold: #e0b25c; /* bond pads, selected/active, focus */
   --gold-deep: #6d5528; /* pad borders */
   --oxide: #8a7cf0; /* only the x-ray layer and the faint hatching inside blocks */
   --text: #e4edf1;
@@ -355,7 +356,7 @@ button.chip[aria-pressed='true'] {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--gold);
+  color: var(--trace);
   font-family: var(--display);
   font-weight: 500;
   font-size: var(--step--1);
@@ -366,8 +367,8 @@ button.chip[aria-pressed='true'] {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
+  background: var(--trace);
+  box-shadow: 0 0 10px var(--trace);
   animation: blink 1.6s steps(2) infinite;
 }
 @keyframes blink {

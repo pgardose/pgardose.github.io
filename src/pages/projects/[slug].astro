@@ -41,12 +41,7 @@ const privateLine = d.video ? `${d.privateNote}, watch the demo` : hero ? `${d.p
           {
             d.status && (
               <p class="status">
-                {d.status}
-                {d.updated && (
-                  <Fragment>
-                    , last updated <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time>
-                  </Fragment>
-                )}
+                {d.status}{d.updated && <Fragment>, last updated <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time></Fragment>}
               </p>
             )
           }

@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import DieHero from '../components/DieHero.astro';
 import WiringCanvas from '../components/WiringCanvas.astro';
 import Floorplan from '../components/Floorplan.astro';
+import DieZoom from '../components/DieZoom.astro';
 import { getProjects, toPanel } from '../data/projects';
 import { profile, contactLinks } from '../data/profile';
 import type { LabData } from '../lab/types';
@@ -49,6 +50,7 @@ const labData: LabData = {
 
       <Floorplan projects={panels} />
     </main>
+    <DieZoom projects={panels} />
     <footer class="flat-footer">
       <p>Built with Astro and React Three Fiber. <a href="/about/">About me</a></p>
     </footer>
@@ -113,14 +115,6 @@ const labData: LabData = {
         location.reload();
       }),
     );
-
-    // Autoplay demo videos only when motion is welcome.
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]').forEach((v) => {
-        v.preload = 'metadata';
-        v.play().catch(() => {});
-      });
-    }
 
     if (root.dataset.view === 'lab') {
       const data = JSON.parse(document.getElementById('lab-data')!.textContent!);

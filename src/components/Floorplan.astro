@@ -81,7 +81,7 @@ const shortDate = (iso: string) =>
         ))
       }
     </div>
-    <p class="visually-hidden" id="route-status" role="status"></p>
+    <p class="route-status" id="route-status" role="status"></p>
   </div>
 </section>
 
@@ -109,8 +109,23 @@ const shortDate = (iso: string) =>
       el.classList.toggle('dim', !!net && !uses);
       if (uses) lit.push(el.querySelector('h3')!.textContent!);
     }
-    status.textContent = net ? `${net} is used by ${lit.join(', ')}.` : '';
+    // shown as "Java → Isla, EverTrace"; read as "Java is used by Isla, EverTrace"
+    if (net) {
+      const arrow = document.createElement('span');
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = ' → ';
+      const said = document.createElement('span');
+      said.className = 'visually-hidden';
+      said.textContent = ' is used by ';
+      status.replaceChildren(net, arrow, said, lit.join(', '));
+    } else status.replaceChildren();
+    status.classList.toggle('is-on', !!net);
     route(true);
+    // narrow screens: the blocks are above the pins, so bring the first lit one into view
+    if (net && !wide.matches) {
+      const first = blocks.find((el) => el.classList.contains('lit'));
+      first?.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' });
+    }
   }
 
   /** Is a vertical line at x, from y1 to y2, clear of every block except the target? */
@@ -397,6 +412,18 @@ const shortDate = (iso: string) =>
     border-color: var(--gold);
   }
 
+  /* the route result, in the chip voice: "Java → Isla, EverTrace" */
+  .route-status {
+    position: relative;
+    z-index: 2;
+    min-height: 1.5em;
+    margin: 0.9rem 0 0;
+    font: 500 1rem var(--display);
+    color: var(--gold);
+  }
+  .route-status:not(.is-on) {
+    visibility: hidden;
+  }
   .routes {
     position: absolute;
     inset: 0;

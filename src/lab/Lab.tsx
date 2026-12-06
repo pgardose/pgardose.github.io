@@ -202,6 +202,8 @@ export function Lab({ data }: { data: LabData }) {
         setIntroDone(true);
       }
       setWorkstation(false);
+      // picking a project ends the tech route that led to it, so the old highlight doesn't linger
+      setPinnedTech(null);
       setSelected((cur) => (cur === slug ? null : slug));
     },
     [introDone, fly],

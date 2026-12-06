@@ -93,6 +93,10 @@ const longDate = (iso: string) =>
   <div class="zoom-inner">
     <button type="button" class="btn zoom-close" id="zoom-close">Close</button>
     <div id="zoom-body"></div>
+    <nav class="zoom-foot" aria-label="Other projects">
+      <button type="button" class="btn" id="zoom-prev" hidden></button>
+      <button type="button" class="btn" id="zoom-next" hidden></button>
+    </nav>
   </div>
 </div>
 
@@ -106,7 +110,17 @@ const longDate = (iso: string) =>
   const sheet = matchMedia('(max-width: 760px)');
   const DURATION = 450;
 
+  const prevBtn = document.getElementById('zoom-prev') as HTMLButtonElement;
+  const nextBtn = document.getElementById('zoom-next') as HTMLButtonElement;
+  const inner = zoom.querySelector('.zoom-inner') as HTMLElement;
+  /** floorplan blocks in project order: the dialog's Previous / Next */
+  const blocks = [...document.querySelectorAll<HTMLAnchorElement>('#floor .blk')];
+  const blockFor = (slug: string) => blocks.find((b) => b.dataset.slug === slug) ?? null;
+  const titleOf = (b: HTMLElement) => b.querySelector('h3')?.textContent ?? '';
+  const HASH = /^#p-([\w-]+)$/;
+
   let opener: HTMLElement | null = null;
+  let current: string | null = null;
   let closing = 0;
 
   const setRect = (r: { top: number; left: number; width: number; height: number }) =>
@@ -114,13 +128,35 @@ const longDate = (iso: string) =>
   const clearRect = () => Object.assign(zoom.style, { top: '', left: '', width: '', height: '' });
   const announce = (open: boolean) => window.dispatchEvent(new CustomEvent('die:zoom', { detail: { open } }));
   const animated = () => !reduced.matches;
+  /** the URL without a #p-<slug>, for closing a dialog the page was loaded with */
+  const bareUrl = () => location.pathname + location.search;
 
-  function open(slug: string, from: HTMLElement) {
+  /** Put a project's content in the dialog and point Previous / Next at its neighbours. */
+  function show(slug: string) {
     const tpl = document.getElementById(`zoom-${slug}`) as HTMLTemplateElement | null;
     if (!tpl) return false;
-    clearTimeout(closing);
-    opener = from;
+    current = slug;
     body.replaceChildren(tpl.content.cloneNode(true));
+    inner.scrollTop = 0;
+    const i = blocks.findIndex((b) => b.dataset.slug === slug);
+    for (const [btn, b, label] of [
+      [prevBtn, blocks[i - 1], 'Previous'],
+      [nextBtn, blocks[i + 1], 'Next'],
+    ] as const) {
+      btn.hidden = !b;
+      if (b) {
+        btn.textContent = `${label}: ${titleOf(b)}`;
+        btn.dataset.slug = b.dataset.slug;
+      }
+    }
+    return true;
+  }
+
+  function open(slug: string, from: HTMLElement, push: boolean) {
+    clearTimeout(closing);
+    if (!show(slug)) return false;
+    opener = from;
+    if (push) history.pushState({ zoom: slug }, '', `#p-${slug}`);
     zoom.classList.toggle('is-sheet', sheet.matches);
     zoom.classList.remove('open');
     zoom.style.transition = 'none';
@@ -128,7 +164,6 @@ const longDate = (iso: string) =>
     else setRect(from.getBoundingClientRect());
     zoom.hidden = false;
     backdrop.hidden = !sheet.matches;
-    (zoom.querySelector('.zoom-inner') as HTMLElement).scrollTop = 0;
     document.documentElement.classList.add('zoom-locked');
     main?.setAttribute('inert', '');
     announce(true);
@@ -139,18 +174,44 @@ const longDate = (iso: string) =>
         if (!sheet.matches) setRect({ top: 0, left: 0, width: window.innerWidth, height: window.innerHeight });
         zoom.classList.add('open');
         closeBtn.focus({ preventScroll: true });
-        if (animated()) {
-          const v = zoom.querySelector<HTMLVideoElement>('video[data-autoplay]');
-          v?.play().catch(() => {});
-        }
+        playVideo();
       }),
     );
     return true;
   }
 
+  function playVideo() {
+    if (!animated()) return;
+    const v = zoom.querySelector<HTMLVideoElement>('video[data-autoplay]');
+    v?.play().catch(() => {});
+  }
+
+  /** Previous / Next: swap the project in place, keeping one history entry for the dialog. */
+  function step(btn: HTMLButtonElement) {
+    const slug = btn.dataset.slug;
+    const block = slug ? blockFor(slug) : null;
+    if (!slug || !block || !show(slug)) return;
+    opener = block;
+    history.replaceState(history.state?.zoom ? { zoom: slug } : null, '', `#p-${slug}`);
+    playVideo();
+    // keep focus on the same control; at the first or last project it is hidden, so fall back to Close
+    (btn.hidden ? closeBtn : btn).focus({ preventScroll: true });
+  }
+
+  /** Close from the UI: through history when the dialog added an entry, so Back and Close agree. */
   function close() {
     if (zoom.hidden || !opener) return;
+    if (history.state?.zoom) history.back();
+    else {
+      history.replaceState(null, '', bareUrl());
+      closeNow();
+    }
+  }
+
+  function closeNow() {
+    if (zoom.hidden || !opener) return;
     const back = opener;
+    current = null;
     zoom.classList.remove('open');
     if (!zoom.classList.contains('is-sheet')) setRect(back.getBoundingClientRect());
     const done = () => {
@@ -168,12 +229,30 @@ const longDate = (iso: string) =>
     else done();
   }
 
+  /** Back and Forward: the hash says which project, if any, is open. */
+  function syncToHash(push: boolean) {
+    const slug = location.hash.match(HASH)?.[1];
+    const block = slug ? blockFor(slug) : null;
+    if (!slug || !block) return closeNow();
+    if (slug === current) return;
+    if (zoom.hidden) open(slug, block, push);
+    else {
+      show(slug);
+      opener = block;
+    }
+  }
+  window.addEventListener('popstate', () => {
+    if (document.documentElement.dataset.view === 'plain') syncToHash(false);
+  });
+  prevBtn.addEventListener('click', () => step(prevBtn));
+  nextBtn.addEventListener('click', () => step(nextBtn));
+
   document.querySelectorAll<HTMLAnchorElement>('#floor .blk').forEach((blk) => {
     blk.setAttribute('aria-haspopup', 'dialog');
     blk.addEventListener('click', (e) => {
       // let new-tab and modified clicks follow the link to the case study
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (open(blk.dataset.slug!, blk)) e.preventDefault();
+      if (open(blk.dataset.slug!, blk, true)) e.preventDefault();
     });
   });
   closeBtn.addEventListener('click', close);
@@ -219,6 +298,18 @@ const longDate = (iso: string) =>
       first.focus();
     }
   });
+
+  // a link to #p-<slug> opens that project (the plain view only; the lab has its own panels)
+  if (document.documentElement.dataset.view === 'plain' && HASH.test(location.hash)) {
+    const slug = location.hash.slice(3);
+    const block = blockFor(slug);
+    if (block) {
+      // a page entry under the dialog, so Back closes it instead of leaving the site
+      history.replaceState(null, '', bareUrl());
+      history.pushState({ zoom: slug }, '', `#p-${slug}`);
+      open(slug, block, false);
+    }
+  }
 
   window.addEventListener('resize', () => {
     if (zoom.hidden || zoom.classList.contains('is-sheet')) return;
@@ -319,6 +410,22 @@ const longDate = (iso: string) =>
     align-items: center;
     gap: 0.6rem;
     margin: 0;
+  }
+  .zoom-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: clamp(2.5rem, 6vh, 4rem);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--trace-dim);
+  }
+  /* Next stays on the right when there is no Previous */
+  #zoom-next {
+    margin-left: auto;
+  }
+  .zoom-foot [hidden] {
+    display: none;
   }
   .zoom :global(.zoom-fig) {
     margin: 0;

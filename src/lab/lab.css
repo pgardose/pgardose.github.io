@@ -87,9 +87,6 @@
   gap: 0.45rem;
   max-width: 46rem;
 }
-.hud-links .btn {
-  backdrop-filter: blur(6px);
-}
 .hud-plain {
   background: transparent;
   border-color: rgba(95, 227, 234, 0.25);
@@ -292,6 +289,22 @@
   color: var(--ember);
   border: 1px dashed var(--ember-dim);
   padding: 0.5rem 0.7rem;
+}
+
+.hud-slow {
+  position: absolute;
+  left: 50%;
+  top: var(--edge);
+  transform: translateX(-50%);
+  width: min(26rem, calc(100vw - 2 * var(--edge)));
+  padding: 0.9rem 1.1rem 1rem;
+  --frame-fill: rgba(6, 22, 33, 0.94);
+}
+.hud-slow p {
+  margin: 0 0 0.6rem;
+}
+.hud-slow p:last-child {
+  margin: 0;
 }
 
 .hud-skip {

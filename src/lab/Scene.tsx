@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { CameraControls, Html, Line, Sparkles } from '@react-three/drei';
+import { CameraControls, Html, Line, Preload, Sparkles } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { CYAN, EMBER, GlowProvider, HOLOGRAMS } from './holograms';
@@ -8,6 +8,12 @@ import { HOLO_Y, PEDESTAL_HEIGHT, SELECTED_SCALE, TABLE_SPOT, WORKSTATION_POS, p
 import type { PanelProject } from './types';
 
 const METAL = '#0d2534';
+
+/** Render quality tier, chosen by the PerformanceMonitor in Lab. */
+export type Quality = 'high' | 'medium' | 'low';
+
+/** A pointer that moved more than a few pixels was an orbit drag, not a click. */
+const isDrag = (e: ThreeEvent<MouseEvent>) => e.delta > 6;
 const glowColor = (hex: string, k: number) => new THREE.Color(hex).multiplyScalar(k);
 
 type SceneProps = {
@@ -19,10 +25,11 @@ type SceneProps = {
   onSelect: (slug: string) => void;
   onOpenWorkstation: () => void;
   onBackgroundClick: () => void;
+  quality: Quality;
 };
 
 export function Scene(props: SceneProps) {
-  const { projects, selected, highlighted, controlsRef } = props;
+  const { projects, selected, highlighted, controlsRef, quality } = props;
   return (
     <>
       <color attach="background" args={['#04101a']} />
@@ -54,16 +61,31 @@ export function Scene(props: SceneProps) {
           dimmed={selected !== null && selected !== p.slug}
           highlighted={highlighted.includes(p.slug)}
           onSelect={props.onSelect}
+          showCone={quality !== 'low'}
         />
       ))}
 
       <TechLines projects={projects} highlighted={highlighted} selected={selected} />
 
-      <Sparkles count={70} scale={[34, 9, 34]} position={[0, 4, 0]} size={2.2} speed={0.15} opacity={0.35} color={CYAN} />
+      {quality !== 'low' && (
+        <Sparkles count={quality === 'high' ? 70 : 35} scale={[34, 9, 34]} position={[0, 4, 0]} size={2.2} speed={0.15} opacity={0.35} color={CYAN} />
+      )}
 
-      <EffectComposer>
-        <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.2} intensity={1.15} radius={0.72} />
+      {/* MSAA and bloom detail are the main GPU costs; both scale down with the tier.
+          The key remounts the composer so a new sample count takes effect. */}
+      <EffectComposer key={quality} multisampling={quality === 'high' ? 4 : 0}>
+        <Bloom
+          mipmapBlur
+          luminanceThreshold={1}
+          luminanceSmoothing={0.2}
+          intensity={1.15}
+          radius={0.72}
+          levels={quality === 'high' ? 8 : quality === 'medium' ? 6 : 4}
+        />
       </EffectComposer>
+
+      {/* compile every shader up front so the intro and first selection don't hitch */}
+      <Preload all />
     </>
   );
 }
@@ -72,7 +94,7 @@ export function Scene(props: SceneProps) {
 function Floor({ onClick }: { onClick: () => void }) {
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} onClick={(e) => (e.stopPropagation(), onClick())}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} onClick={(e) => (e.stopPropagation(), isDrag(e) || onClick())}>
         <circleGeometry args={[40, 64]} />
         <meshStandardMaterial color="#061722" metalness={0.5} roughness={0.75} />
       </mesh>
@@ -139,6 +161,7 @@ function ProjectSlot({
   dimmed,
   highlighted,
   onSelect,
+  showCone,
 }: {
   project: PanelProject;
   index: number;
@@ -147,6 +170,7 @@ function ProjectSlot({
   dimmed: boolean;
   highlighted: boolean;
   onSelect: (slug: string) => void;
+  showCone: boolean;
 }) {
   const base = useMemo(() => pedestalPosition(project.slug, index), [project.slug, index]);
   const home = useMemo(() => base.clone().setY(HOLO_Y), [base]);
@@ -190,6 +214,7 @@ function ProjectSlot({
   };
   const click = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
+    if (isDrag(e)) return;
     onSelect(project.slug);
   };
 
@@ -206,7 +231,7 @@ function ProjectSlot({
           <meshBasicMaterial ref={ringMat} color={CYAN_C} toneMapped={false} />
         </mesh>
         {/* light cone from the pedestal */}
-        {!selected && (
+        {!selected && showCone && (
           <mesh position={[0, PEDESTAL_HEIGHT + 0.8, 0]}>
             <cylinderGeometry args={[0.85, 0.5, 1.6, 24, 1, true]} />
             <meshBasicMaterial color={glowColor(CYAN, 0.6)} transparent opacity={front ? 0.045 : 0.025} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} />
@@ -267,7 +292,7 @@ function Workstation({ open, onOpen }: { open: boolean; onOpen: () => void }) {
     screen.current.color.copy(CYAN_C).multiplyScalar((hovered || open ? 1.6 : 0.9) * flicker);
   });
   const handlers = {
-    onClick: (e: ThreeEvent<MouseEvent>) => (e.stopPropagation(), onOpen()),
+    onClick: (e: ThreeEvent<MouseEvent>) => (e.stopPropagation(), isDrag(e) || onOpen()),
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
       setHovered(true);

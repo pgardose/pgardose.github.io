@@ -1,7 +1,7 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import type { CameraControls } from '@react-three/drei';
-import { Scene } from './Scene';
+import { PerformanceMonitor, type CameraControls } from '@react-three/drei';
+import { Scene, type Quality } from './Scene';
 import { SHOT_HOME, SHOT_OVERVIEW, SHOT_START, SHOT_WORKSTATION, shotForSelected, type Shot } from './layout';
 import type { LabData, PanelProject } from './types';
 
@@ -34,10 +34,36 @@ function goFlat(reason: string, remember: boolean) {
   window.__pgShowFlat?.(reason, remember);
 }
 
+/** Software WebGL (no GPU): start at the lowest tier instead of waiting for the monitor. */
+function isSoftwareRenderer(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  try {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    return /swiftshader|basic render|llvmpipe|softpipe|software/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
+const MAX_DPR = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.75);
+const MIN_DPR = 0.6;
+
+/** factor 0..1 from the PerformanceMonitor: 1 = full quality, 0 = lightest. */
+function tierFor(factor: number): Quality {
+  return factor >= 0.67 ? 'high' : factor >= 0.34 ? 'medium' : 'low';
+}
+
 export function Lab({ data }: { data: LabData }) {
   const { projects, profile } = data;
   const controls = useRef<CameraControls | null>(null);
   const [ready, setReady] = useState(false);
+  // null until the renderer is known; then driven by the PerformanceMonitor
+  const [startFactor, setStartFactor] = useState<number | null>(null);
+  const [factor, setFactor] = useState(1);
+  const [struggling, setStruggling] = useState(false);
+  const [slowDismissed, setSlowDismissed] = useState(false);
+  const quality = tierFor(factor);
+  const dpr = Math.round((MIN_DPR + (MAX_DPR - MIN_DPR) * factor) * 100) / 100;
   const [introDone, setIntroDone] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [workstation, setWorkstation] = useState(false);
@@ -157,15 +183,33 @@ export function Lab({ data }: { data: LabData }) {
       <CanvasBoundary>
         <Canvas
           className="lab-canvas"
-          dpr={[1, 1.75]}
+          dpr={dpr}
           camera={{ fov: 45, near: 0.1, far: 120, position: SHOT_START[0].toArray() }}
           gl={{ powerPreference: 'high-performance', antialias: false }}
           aria-hidden="true"
           onCreated={({ gl }) => {
             gl.domElement.addEventListener('webglcontextlost', () => goFlat('webgl-failed', false), { once: true });
+            const start = isSoftwareRenderer(gl.getContext()) ? 0 : 1;
+            setStartFactor(start);
+            setFactor(start);
             setReady(true);
           }}
         >
+          {startFactor !== null && (
+            <PerformanceMonitor
+              factor={startFactor}
+              step={0.25}
+              ms={200}
+              iterations={8}
+              flipflops={6}
+              onChange={({ factor }) => setFactor(factor)}
+              onDecline={({ factor, fps }) => {
+                if (factor <= 0 && fps < 24) setStruggling(true);
+              }}
+              // after repeated up/down swings, stay at the current level instead of oscillating
+              onFallback={() => {}}
+            />
+          )}
           <Suspense fallback={null}>
             <Scene
               projects={projects}
@@ -176,6 +220,7 @@ export function Lab({ data }: { data: LabData }) {
               onSelect={select}
               onOpenWorkstation={openWorkstation}
               onBackgroundClick={closeAll}
+              quality={quality}
             />
           </Suspense>
         </Canvas>
@@ -263,6 +308,20 @@ export function Lab({ data }: { data: LabData }) {
         {workstation && <AboutPanel data={data} headingRef={aboutHeading} onClose={closeAll} />}
 
         {ready && !introDone && <p className="hud-skip">Click or press any key to skip the intro</p>}
+
+        {struggling && !slowDismissed && (
+          <div className="hud-slow frame frame--ember" role="status">
+            <p>The 3D lab is running slowly on this device.</p>
+            <p className="hud-panel-links">
+              <button type="button" className="btn btn--ember" onClick={() => goFlat('chosen', true)}>
+                Switch to plain view
+              </button>
+              <button type="button" className="btn" onClick={() => setSlowDismissed(true)}>
+                Keep the lab
+              </button>
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

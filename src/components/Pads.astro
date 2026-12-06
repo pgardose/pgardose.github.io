@@ -1,5 +1,5 @@
 ---
-/** Contact links as gold bond pads. The résumé is a dashed pad until profile.resume is set. */
+/** Contact links as gold bond pads (order and résumé fallback: contactLinks in src/data/profile.ts). */
 import { contactLinks } from '../data/profile';
 
 interface Props {
@@ -21,7 +21,7 @@ const pads = contactLinks();
             style={`--i: ${i}`}
             {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
           >
-            {l.placeholder ? `${l.label} (coming soon)` : l.label}
+            {l.label}
           </a>
         </li>
       ))

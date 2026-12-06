@@ -8,7 +8,7 @@ hardPart: Building the map from real imports, parsed with tree-sitter across fou
 stack: [TypeScript, React, three.js, react-force-graph-3d, tree-sitter, Claude Agent SDK, MCP]
 status: In active development
 updated: 2026-12-06
-privateNote: Code private, watch the demo.
+privateNote: Code private
 screenshots:
   - src: ../../assets/projects/orrery/galaxy-run-report.png
     alt: Orrery's galaxy view with two folder clusters joined by an import line, and the side panel showing a finished run with planned and changed files.

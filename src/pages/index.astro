@@ -5,6 +5,7 @@ import WiringCanvas from '../components/WiringCanvas.astro';
 import Floorplan from '../components/Floorplan.astro';
 import DieZoom from '../components/DieZoom.astro';
 import Pipeline from '../components/Pipeline.astro';
+import Pads from '../components/Pads.astro';
 import { getProjects, toPanel } from '../data/projects';
 import { profile, contactLinks } from '../data/profile';
 import type { LabData } from '../lab/types';
@@ -56,6 +57,11 @@ const labData: LabData = {
         <p class="sec-p">The long project, moving down the stack. Each stage runs on real hardware before the next one starts.</p>
         <Pipeline labelledby="road-h" />
         <p class="road-more"><a href="/about/#roadmap">Why, and what I'm working on now</a></p>
+      </section>
+
+      <section class="block-sec closing" aria-labelledby="closing-h">
+        <h2 class="closing-h" id="closing-h">Hiring, or building something in AI or hardware? Bond a wire.</h2>
+        <Pads label="Contact" class="closing-pads" />
       </section>
     </main>
     <DieZoom projects={panels} />
@@ -179,6 +185,30 @@ const labData: LabData = {
   .road-more {
     margin: 2.5rem 0 0;
     font: 500 1rem var(--display);
+  }
+  .closing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem 2.5rem;
+    padding-block: 2.5rem;
+  }
+  .closing-h {
+    font: 700 clamp(1.4rem, 2.4vw, 1.9rem) / 1.15 var(--display);
+    max-width: 30ch;
+    text-wrap: balance;
+  }
+  /* away from the die edge, pads have no bond wires */
+  .closing :global(.closing-pads) {
+    --bond: 0px;
+  }
+  /* the last row on the page wraps instead of swiping */
+  .closing :global(.pads) {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
   }
   .flat-footer {
     margin: 0 var(--edge);

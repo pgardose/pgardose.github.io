@@ -25,6 +25,8 @@ const d = entry.data;
 const { Content } = await render(entry);
 const [hero, ...rest] = d.screenshots;
 const nets = netsForStack(d.stack);
+// never promise a demo that isn't there
+const privateLine = d.video ? `${d.privateNote}, watch the demo` : hero ? `${d.privateNote}; screenshots below` : d.privateNote;
 ---
 
 <Base title={d.title} description={d.pitch}>
@@ -75,26 +77,28 @@ const nets = netsForStack(d.stack);
             <dt>Source</dt>
             <dd>
               {d.repo && <a href={d.repo} target="_blank" rel="noopener">Code on GitHub</a>}
-              {d.privateNote && <span>{d.privateNote}</span>}
+              {d.privateNote && <span>{privateLine}</span>}
             </dd>
           </div>
         </dl>
       </header>
 
-      <figure class="hero">
-        <div class="chamfer media-frame">
-          {
-            d.video ? (
-              <video class="media" src={d.video} muted loop playsinline controls preload="metadata" aria-label={`${d.title} demo video`} />
-            ) : hero ? (
-              <Image class="media media--contain" src={hero.src} alt={hero.alt} widths={[640, 960, 1440]} sizes="(max-width: 1200px) 100vw, 1200px" loading="eager" />
-            ) : (
-              <div class="media-placeholder">Demo video coming soon</div>
-            )
-          }
-        </div>
-        {!d.video && hero?.caption && <figcaption>{hero.caption}</figcaption>}
-      </figure>
+      {
+        d.video || hero ? (
+          <figure class="hero">
+            <div class="chamfer media-frame">
+              {d.video ? (
+                <video class="media" src={d.video} muted loop playsinline controls preload="metadata" aria-label={`${d.title} demo video`} />
+              ) : (
+                hero && <Image class="media media--contain" src={hero.src} alt={hero.alt} widths={[640, 960, 1440]} sizes="(max-width: 1200px) 100vw, 1200px" loading="eager" />
+              )}
+            </div>
+            {!d.video && hero?.caption && <figcaption>{hero.caption}</figcaption>}
+          </figure>
+        ) : (
+          <p class="media-none hero-none">No screenshots of {d.title} on this site.</p>
+        )
+      }
 
       <div class="prose">
         <Content />
@@ -171,6 +175,9 @@ const nets = netsForStack(d.stack);
   }
   .hero {
     margin: 0 0 3.5rem;
+  }
+  .hero-none {
+    margin: -1.5rem 0 3rem;
   }
   figcaption {
     color: var(--text-2);

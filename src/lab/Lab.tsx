@@ -309,7 +309,7 @@ export function Lab({ data }: { data: LabData }) {
                   href={l.href}
                   {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
                 >
-                  {l.placeholder ? `${l.label} (coming soon)` : l.label}
+                  {l.label}
                 </a>
               </li>
             ))}
@@ -465,6 +465,9 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
             <a className="btn btn--gold" href={p.caseUrl}>
               Read the case study
             </a>
+            <a className="pad" href={p.contactHref}>
+              Email me about this project
+            </a>
           </p>
         </div>
       </div>
@@ -479,7 +482,7 @@ function Media({ project: p }: { project: PanelProject }) {
   if (p.poster) {
     return <img className="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} decoding="async" />;
   }
-  return <div className="media-placeholder">Demo video coming soon</div>;
+  return <p className="media-none">No screenshots of {p.title} on this site.</p>;
 }
 
 function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: React.RefObject<HTMLHeadingElement | null>; onClose: () => void }) {
@@ -521,7 +524,7 @@ function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: 
                 href={l.href}
                 {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
               >
-                {l.placeholder ? `${l.label} (coming soon)` : l.label}
+                {l.label}
               </a>
             ))}
           </p>

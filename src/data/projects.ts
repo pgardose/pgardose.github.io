@@ -2,6 +2,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { getImage } from 'astro:assets';
 import type { PanelProject } from '../lab/types';
 import { netsForStack } from './tech';
+import { mailTo } from './profile';
 
 export type ProjectEntry = CollectionEntry<'projects'>;
 
@@ -46,9 +47,10 @@ export async function toPanel(entry: ProjectEntry): Promise<PanelProject> {
     updated: d.updated ? isoDate(d.updated) : undefined,
     team: d.team,
     repo: d.repo,
-    privateNote: d.privateNote,
+    privateNote: d.privateNote && (d.video ? `${d.privateNote}, watch the demo` : d.privateNote),
     video: d.video,
     poster,
     caseUrl: `/projects/${entry.id}/`,
+    contactHref: mailTo(d.title),
   };
 }

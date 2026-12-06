@@ -17,10 +17,13 @@ export type PanelProject = {
   updated?: string;
   team?: string;
   repo?: string;
+  /** "Code private", plus "watch the demo" when there is a video */
   privateNote?: string;
   video?: string;
   poster?: PanelImage;
   caseUrl: string;
+  /** mailto: with the project name as the subject */
+  contactHref: string;
 };
 
 export type LabProfile = {

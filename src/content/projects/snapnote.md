@@ -12,7 +12,7 @@ stack: [Flutter, Dart, sqflite, Gemini]
 
 SnapNote is a local-only study notes app. You organize notes into **subjects**, each holding many **entries**. An entry can be typed, or captured as a photo and transcribed by the Gemini API. Math is kept as LaTeX (`$...$` inline, `$$...$$` block) and rendered in the app.
 
-There's no APK to download on purpose: the app reads its Gemini key from a bundled file, so a public build would expose it. The demo video shows it running instead.
+There's no APK to download on purpose: the app reads its Gemini key from a bundled file, so a public build would expose it.
 
 ## Design choices
 

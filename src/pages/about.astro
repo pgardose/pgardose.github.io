@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import Pads from '../components/Pads.astro';
 import Pipeline from '../components/Pipeline.astro';
-import { profile } from '../data/profile';
+import { profile, mailTo } from '../data/profile';
 ---
 
 <Base title="About" description={`About ${profile.name}. ${profile.openTo}`}>
@@ -84,7 +84,14 @@ import { profile } from '../data/profile';
               </a>
             </p>
           ) : (
-            <p class="placeholder">The résumé PDF is coming soon.</p>
+            <Fragment>
+              <p>My résumé is on request. Email me and I'll send the current PDF.</p>
+              <p>
+                <a class="btn btn--gold" href={mailTo('Résumé request')}>
+                  Résumé on request
+                </a>
+              </p>
+            </Fragment>
           )
         }
       </section>

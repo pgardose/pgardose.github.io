@@ -24,7 +24,10 @@ const projects = defineCollection({
       updated: z.coerce.date().optional(),
       team: z.string().optional(),
       repo: z.url().optional(),
-      /** Private code: show this note instead of a repo link, never link the code */
+      /**
+       * Private code: shown instead of a repo link, e.g. "Code private". The site adds
+       * "watch the demo" only when `video` is set, so it never promises a demo that isn't there.
+       */
       privateNote: z.string().optional(),
       /** Path under /public, e.g. /media/orrery.mp4. Leave out until a demo exists. */
       video: z.string().optional(),

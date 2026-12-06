@@ -383,19 +383,12 @@ button.chip[aria-pressed='true'] {
   object-position: top left;
   background: var(--substrate);
 }
-.media-placeholder {
-  aspect-ratio: 16 / 10;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 1.5rem;
+.media-none {
+  margin: 1.5rem 0 0;
+  font: 500 0.9375rem var(--display);
   color: var(--text-2);
-  font: 500 1rem var(--display);
-  background:
-    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(224, 178, 92, 0.05) 10px 20px),
-    rgba(5, 14, 22, 0.6);
 }
-/* chamfered media frame: <div class="chamfer media-frame"> around an image, video or placeholder */
+/* chamfered media frame: <div class="chamfer media-frame"> around an image or video */
 .media-frame {
   --chamfer-edge: var(--gold-deep);
   background: var(--wafer);

@@ -1,9 +1,9 @@
 /**
  * Everything personal lives here so it is easy to swap.
  *
- * PLACEHOLDERS: any field set to `null` below is not filled in yet. The site
- * shows it as a clearly marked placeholder until you replace it:
- *   - resume    -> drop the PDF in /public (e.g. public/resume.pdf) and set '/resume.pdf'
+ * PLACEHOLDERS: any field set to `null` below is not filled in yet:
+ *   - resume    -> drop the PDF in /public (e.g. public/resume.pdf) and set '/resume.pdf'.
+ *                  Until then the résumé pad is a "Résumé on request" email.
  * Demo videos are set per project (`video:` in src/content/projects/*.md).
  */
 export const profile = {
@@ -67,22 +67,26 @@ export type ContactLink = {
   external: boolean;
 };
 
-/** The four contact buttons, always one click away. Placeholders point at the About page's contact section. */
+/** A mailto: link to me with a subject line, or the About page's contact section if there's no email. */
+export function mailTo(subject?: string): string {
+  if (!profile.email) return '/about/#contact';
+  return `mailto:${profile.email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+}
+
+/**
+ * The four contact buttons, always one click away. With a résumé PDF it is the
+ * first pad; without one it is a "Résumé on request" email and comes last.
+ */
 export function contactLinks(): ContactLink[] {
   const fallback = '/about/#contact';
-  return [
-    {
-      key: 'resume',
-      label: 'Résumé',
-      href: profile.resume ?? '/about/#resume',
-      placeholder: profile.resume === null,
-      external: false,
-    },
-    { key: 'github', label: 'GitHub', href: profile.github, placeholder: false, external: true },
+  const resume: ContactLink = profile.resume
+    ? { key: 'resume', label: 'Résumé', href: profile.resume, placeholder: false, external: false }
+    : { key: 'resume', label: 'Résumé on request', href: mailTo('Résumé request'), placeholder: false, external: false };
+  const rest: ContactLink[] = [
     {
       key: 'email',
       label: 'Email',
-      href: profile.email ? `mailto:${profile.email}` : fallback,
+      href: mailTo(),
       placeholder: profile.email === null,
       external: false,
     },
@@ -93,5 +97,7 @@ export function contactLinks(): ContactLink[] {
       placeholder: profile.linkedin === null,
       external: profile.linkedin !== null,
     },
+    { key: 'github', label: 'GitHub', href: profile.github, placeholder: false, external: true },
   ];
+  return profile.resume ? [resume, ...rest] : [...rest, resume];
 }

@@ -26,7 +26,7 @@ const longDate = (iso: string) =>
           {p.updated && `, updated ${longDate(p.updated)}`}
         </p>
       )}
-      <div class="zoom-grid">
+      <div class:list={['zoom-grid', !(p.video || p.poster) && 'is-text']}>
         <div>
           <p class="lede">{p.pitch}</p>
           <dl>
@@ -47,17 +47,21 @@ const longDate = (iso: string) =>
               </a>
             )}
             {p.privateNote && <span class="private">{p.privateNote}</span>}
+            <a class="pad" href={p.contactHref}>
+              Email me about this project
+            </a>
           </p>
+          {!(p.video || p.poster) && <p class="media-none">No screenshots of {p.title} on this site.</p>}
         </div>
-        <div class="chamfer media-frame">
-          {p.video ? (
-            <video class="media" src={p.video} poster={p.poster?.src} muted loop playsinline controls preload="none" data-autoplay aria-label={`${p.title} demo video`} />
-          ) : p.poster ? (
-            <img class="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} decoding="async" />
-          ) : (
-            <div class="media-placeholder">Demo video coming soon</div>
-          )}
-        </div>
+        {(p.video || p.poster) && (
+          <div class="chamfer media-frame">
+            {p.video ? (
+              <video class="media" src={p.video} poster={p.poster?.src} muted loop playsinline controls preload="none" data-autoplay aria-label={`${p.title} demo video`} />
+            ) : (
+              p.poster && <img class="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} decoding="async" />
+            )}
+          </div>
+        )}
       </div>
     </template>
   ))
@@ -268,7 +272,11 @@ const longDate = (iso: string) =>
     margin: 0;
     color: var(--text-2);
   }
+  .zoom :global(.zoom-grid.is-text) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .zoom :global(.zoom-links) {
+    --bond: 0px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

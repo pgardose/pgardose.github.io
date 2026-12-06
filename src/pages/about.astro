@@ -11,14 +11,8 @@ import { profile } from '../data/profile';
     <h1>About me</h1>
 
     <section class="block" aria-label="Bio">
-      {
-        profile.bio ? (
-          <p class="bio">{profile.bio}</p>
-        ) : (
-          <p class="placeholder">Placeholder: a 2–3 line bio goes here (set `bio` in src/data/profile.ts).</p>
-        )
-      }
-      <p>I'm a student at the {profile.school}, in the Philippines.</p>
+      <p class="bio">{profile.bio}</p>
+      <p>{profile.role}, based in the {profile.location}.</p>
       <p>{profile.aiStatement}</p>
     </section>
 
@@ -32,14 +26,55 @@ import { profile } from '../data/profile';
         <dd>{profile.timezone}</dd>
       </div>
       <div>
-        <dt class="label">Languages</dt>
-        <dd><ul class="chips">{profile.languages.map((l) => <li class="chip">{l}</li>)}</ul></dd>
+        <dt class="label">Certification</dt>
+        <dd>{profile.certification}</dd>
       </div>
       <div>
         <dt class="label">Daily setup</dt>
         <dd>{profile.tools.join(', ')}</dd>
       </div>
     </dl>
+
+    <section class="block" aria-labelledby="working-h">
+      <h2 id="working-h">What I'm working on</h2>
+      <ul class="working">
+        {
+          profile.workingOn.map((w) => (
+            <li>
+              <strong>{w.title}:</strong> {w.text}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="block" aria-labelledby="headed-h">
+      <h2 id="headed-h">Where I'm headed</h2>
+      {profile.headedTo.map((p) => <p>{p}</p>)}
+    </section>
+
+    <section class="block" aria-labelledby="roadmap-h">
+      <h2 id="roadmap-h">Building a GPU from scratch</h2>
+      <p class="sub">My hardware roadmap, one stage at a time.</p>
+      <ol class="roadmap">
+        {
+          profile.roadmap.map((r) => (
+            <li class:list={[r.status && 'is-current']}>
+              <span class="step">{r.step}</span>
+              {r.status && <span class="status">{r.status}</span>}
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="block" aria-labelledby="stack-h">
+      <h2 id="stack-h">Stack</h2>
+      <p class="label">Languages</p>
+      <ul class="chips stack-row">{profile.stack.languages.map((l) => <li class="chip">{l}</li>)}</ul>
+      <p class="label">Frameworks and data</p>
+      <ul class="chips stack-row">{profile.stack.frameworks.map((l) => <li class="chip">{l}</li>)}</ul>
+    </section>
 
     <section id="resume" class="block" aria-labelledby="resume-h">
       <h2 id="resume-h">Résumé</h2>
@@ -56,8 +91,9 @@ import { profile } from '../data/profile';
 
     <section id="contact" class="block" aria-labelledby="contact-h">
       <h2 id="contact-h">Contact</h2>
-      {profile.email ? <p>Email me at <a href={`mailto:${profile.email}`}>{profile.email}</a>.</p> : <p class="placeholder">Placeholder: email address coming soon.</p>}
-      {!profile.linkedin && <p class="placeholder">Placeholder: LinkedIn profile coming soon.</p>}
+      <p>{profile.collaborate}</p>
+      {profile.email && <p>Email me at <a href={`mailto:${profile.email}`}>{profile.email}</a>.</p>}
+      {profile.linkedin && <p>Find me on <a href={profile.linkedin} target="_blank" rel="noopener">LinkedIn</a>.</p>}
       <p>
         My code is on <a href={profile.github} target="_blank" rel="noopener">GitHub as {profile.handle}</a>.
       </p>
@@ -82,20 +118,90 @@ import { profile } from '../data/profile';
     color: var(--holo);
   }
   .block {
-    margin-bottom: 2.5rem;
+    margin-bottom: 2.75rem;
     scroll-margin-top: 1.5rem;
   }
   .bio {
     font-size: var(--step-1);
+    line-height: 1.45;
+  }
+  .sub {
+    color: var(--text-2);
   }
   .facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 1.25rem 2rem;
-    margin: 0 0 2.5rem;
+    margin: 0 0 2.75rem;
   }
   dd {
     margin: 0;
     color: var(--text-2);
+  }
+  .working {
+    padding-left: 1.2rem;
+    margin: 0;
+  }
+  .working li {
+    margin-bottom: 0.55em;
+    color: var(--text-2);
+  }
+  .working li::marker {
+    color: var(--holo-dim);
+  }
+  .working strong {
+    color: var(--text);
+  }
+
+  /* the roadmap is a real sequence, so it is numbered and drawn as a track */
+  .roadmap {
+    list-style: none;
+    counter-reset: stage;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--holo-dim);
+  }
+  .roadmap li {
+    counter-increment: stage;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.55rem 0 0.55rem 1.6rem;
+    color: var(--text-2);
+  }
+  .roadmap li::before {
+    content: counter(stage);
+    position: absolute;
+    left: -0.8rem;
+    top: 0.5rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    display: grid;
+    place-items: center;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: var(--holo);
+    background: var(--void);
+    border: 1px solid var(--holo-dim);
+    border-radius: 50%;
+  }
+  .roadmap li.is-current {
+    color: var(--text);
+  }
+  .roadmap li.is-current::before {
+    color: var(--void);
+    background: var(--ember);
+    border-color: var(--ember);
+    box-shadow: 0 0 12px var(--ember);
+  }
+  .step {
+    font-family: var(--display);
+    font-weight: 500;
+  }
+  .stack-row {
+    margin-bottom: 1rem;
   }
 </style>

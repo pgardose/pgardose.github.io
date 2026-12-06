@@ -27,7 +27,9 @@ export type LabProfile = {
   headline: string;
   timezone: string;
   openTo: string;
-  school: string;
+  role: string;
+  location: string;
+  certification: string;
   aiStatement: string;
   bio: string | null;
   email: string | null;

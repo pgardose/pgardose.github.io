@@ -487,7 +487,9 @@ function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: 
             About me
           </h2>
           {profile.bio ? <p className="hud-pitch">{profile.bio}</p> : <p className="placeholder">Placeholder: a 2–3 line bio goes here.</p>}
-          <p>I'm a student at the {profile.school}, in the Philippines.</p>
+          <p>
+            {profile.role}, based in the {profile.location}.
+          </p>
           <p>{profile.aiStatement}</p>
           <dl className="hud-facts">
             <div>
@@ -497,6 +499,10 @@ function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: 
             <div>
               <dt className="label">Time zone</dt>
               <dd>{profile.timezone}</dd>
+            </div>
+            <div>
+              <dt className="label">Certification</dt>
+              <dd>{profile.certification}</dd>
             </div>
           </dl>
           <p className="hud-panel-links">

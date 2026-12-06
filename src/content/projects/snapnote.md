@@ -6,7 +6,6 @@ pitch: A mobile notes app where you photograph your notes, Gemini transcribes th
 role: Main developer; a classmate also contributed.
 hardPart: Keeping math intact from a photo to the screen, transcribed as LaTeX and rendered in the app, while everything stays on the phone.
 stack: [Flutter, Dart, sqflite, Gemini]
-repo: https://github.com/UIC-CCS-MOBILE-DEVELOPMENT-2026-2027/Snapnote
 ---
 
 ## What it does

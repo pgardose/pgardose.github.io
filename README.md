@@ -13,7 +13,7 @@ npm run preview  # serve dist/
 
 ## Where things live
 
-- `src/data/profile.ts`: name, headline, contact links. **Placeholders** (email, LinkedIn, résumé, bio) are `null` here; fill them in and the site updates everywhere.
+- `src/data/profile.ts`: name, headline, bio, About-page content and contact links. The résumé is the remaining **placeholder** (`resume: null`); drop the PDF in `public/` and set the path to show it everywhere.
 - `src/content/projects/*.md`: one file per project. The frontmatter feeds the lab's holotable panels and the flat view; the Markdown body is the case-study page at `/projects/<slug>/`.
   - Add a demo video: put a compressed MP4/WebM in `public/media/` and set `video: /media/<file>.mp4`.
   - Add screenshots: put images in `src/assets/projects/<slug>/` and list them under `screenshots:`.

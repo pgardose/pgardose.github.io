@@ -37,7 +37,7 @@ screenshots:
 
 ## What it is
 
-Isla is a 2D top-down island adventure in the style of a Game Boy Advance game, built for a Java OOP course at UIC. You walk a tile-based island, buy items on a limited budget, manage a small inventory, help islanders with quests and fix broken code to earn money.
+Isla is a 2D top-down island adventure in the style of a Game Boy Advance game, built as a Java OOP course project. You walk a tile-based island, buy items on a limited budget, manage a small inventory, help islanders with quests and fix broken code to earn money.
 
 The story campaign, **The Broken Source**, has three chapters across three islands. Someone cut the island's Golden Idol into three shards and the world started to glitch: a bridge won't draw, a village repeats "Lovely day!" forever and a jungle grows without end. Each **cursed code stone** is a real Java bug (a loop that never runs, a `while` that never ends, `equals` vs `equalsIgnoreCase`, recursion with no base case, integer division). Fixing one changes the map on the spot, and the clues lead to a culprit you have to name.
 

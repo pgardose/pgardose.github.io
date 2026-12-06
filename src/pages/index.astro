@@ -19,7 +19,9 @@ const labData: LabData = {
     headline: profile.headline,
     timezone: profile.timezone,
     openTo: profile.openTo,
-    school: profile.school,
+    role: profile.role,
+    location: profile.location,
+    certification: profile.certification,
     aiStatement: profile.aiStatement,
     bio: profile.bio,
     email: profile.email,
@@ -47,9 +49,7 @@ const labData: LabData = {
       </p>
 
       <section class="intro" aria-label="Who I am">
-        <p class="lede">
-          I'm a student at the {profile.school}, building full-stack apps and AI-powered tools in TypeScript, PHP/Laravel, Java and Dart/Flutter.
-        </p>
+        <p class="lede">{profile.bio}</p>
         <p class="facts">
           <span>{profile.openTo}</span>
           <span>{profile.timezone}</span>

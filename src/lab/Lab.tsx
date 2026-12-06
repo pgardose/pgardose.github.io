@@ -335,7 +335,7 @@ export function Lab({ data }: { data: LabData }) {
                       onClick={() => select(p.slug)}
                     >
                       <span className="hud-project-title">{p.title}</span>
-                      <span className="hud-project-pitch">{shortPitch(p.pitch)}</span>
+                      <span className="hud-project-pitch">{p.blurb}</span>
                     </button>
                   </li>
                 ))}
@@ -356,7 +356,7 @@ export function Lab({ data }: { data: LabData }) {
           <p className="hud-tech-hint" id="tech-hint">
             Pick a technology to route it to every project that uses it
           </p>
-          <ul className="chips" aria-describedby="tech-hint" ref={edgeFade}>
+          <ul className={`chips${allTech && layout === 'wide' ? ' is-all' : ''}`} aria-describedby="tech-hint" ref={edgeFade}>
             {shownNets.map((t) => (
               <li key={t}>
                 <button
@@ -429,11 +429,6 @@ function edgeFade(el: HTMLElement | null) {
   };
 }
 
-function shortPitch(s: string) {
-  const cut = s.split(/[,.:;]/)[0];
-  return cut.length > 64 ? cut.slice(0, 61).trimEnd() + '…' : cut;
-}
-
 function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProject; headingRef: React.RefObject<HTMLHeadingElement | null>; onClose: () => void }) {
   const updated = p.updated
     ? new Date(p.updated + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -460,8 +455,13 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
               </span>
             </p>
           )}
-          <p className="hud-pitch">{p.pitch}</p>
           <Media project={p} />
+          <p className="hud-case">
+            <a className="btn btn--gold" href={p.caseUrl}>
+              Read the case study
+            </a>
+          </p>
+          <p className="hud-pitch">{p.pitch}</p>
         </div>
       </div>
       <div className="unfold unfold--late">
@@ -490,9 +490,6 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
               </a>
             )}
             {p.privateNote && <span className="private-note">{p.privateNote}</span>}
-            <a className="btn btn--gold" href={p.caseUrl}>
-              Read the case study
-            </a>
             <a className="pad" href={p.contactHref}>
               Email me about this project
             </a>

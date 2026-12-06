@@ -207,6 +207,18 @@
 .hud-tech .chips {
   justify-content: flex-start;
 }
+/* all technologies: two rows and a scroll, so the panel never climbs over the scene's labels */
+.lab--wide .hud-tech .chips {
+  max-height: 5.2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--trace-dim) transparent;
+}
+.lab--wide .hud-tech .chips.is-all {
+  mask-image: linear-gradient(#000 calc(100% - 1.4rem), transparent);
+  padding-bottom: 0.8rem;
+}
 .chip--more {
   border-style: dashed;
 }
@@ -266,6 +278,9 @@
 }
 .hud-panel .status {
   margin-bottom: 0.5rem;
+}
+.hud-case {
+  margin: 0.75rem 0 0.9rem;
 }
 .hud-pitch {
   font-size: var(--step-0) !important;

@@ -117,20 +117,27 @@ export function drawBaseLayer(g: Ctx2D, wires: Wire[], opts: { line?: string; vi
   }
 }
 
+/** X-ray colours: the lab's holotable keeps the violet oxide; the flat view's probe is teal. */
+const XRAY = {
+  oxide: { fill: 'rgba(20, 24, 52, 0.92)', hatch: 'rgba(138, 124, 240, 0.14)', wire: 'rgba(160, 150, 255, 0.95)' },
+  trace: { fill: 'rgba(4, 26, 34, 0.94)', hatch: 'rgba(138, 124, 240, 0.06)', wire: 'rgba(127, 211, 220, 0.95)' },
+};
+
 /**
- * The x-ray layer under the probe: violet metal hatching, bright wires, gold
- * vias and net names. Draw in CSS px over a w×h area.
+ * The x-ray layer under the probe: hatched metal, bright wires, gold vias and
+ * net names. Draw in CSS px over a w×h area.
  */
 export function drawXrayLayer(
   g: Ctx2D,
   wires: Wire[],
   w: number,
   h: number,
-  opts: { font?: string; labels?: boolean; width?: number } = {},
+  opts: { font?: string; labels?: boolean; width?: number; palette?: keyof typeof XRAY } = {},
 ) {
-  g.fillStyle = 'rgba(20, 24, 52, 0.92)';
+  const c = XRAY[opts.palette ?? 'oxide'];
+  g.fillStyle = c.fill;
   g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(138, 124, 240, 0.14)';
+  g.strokeStyle = c.hatch;
   g.lineWidth = 1;
   g.beginPath();
   for (let x = 0; x < w; x += 11) {
@@ -138,7 +145,7 @@ export function drawXrayLayer(
     g.lineTo(x + 0.5, h);
   }
   g.stroke();
-  g.strokeStyle = 'rgba(160, 150, 255, 0.95)';
+  g.strokeStyle = c.wire;
   g.lineWidth = opts.width ?? 1.4;
   g.lineJoin = 'miter';
   for (const wire of wires) strokeWire(g, wire);

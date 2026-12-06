@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import DieHero from '../components/DieHero.astro';
+import WiringCanvas from '../components/WiringCanvas.astro';
 import ProjectPanel from '../components/ProjectPanel.astro';
 import { getProjects, toPanel } from '../data/projects';
 import { profile, contactLinks } from '../data/profile';
@@ -44,6 +45,7 @@ const labData: LabData = {
 
   <!-- Flat holographic view: phones, reduced motion, no WebGL, or chosen by hand -->
   <div id="flat">
+    <WiringCanvas />
     <main id="main">
       <DieHero blocks={panels.length} nets={nets.length} />
 
@@ -154,6 +156,11 @@ const labData: LabData = {
   }
   :global(html[data-view='lab']) #flat {
     display: none;
+  }
+  #main,
+  .flat-footer {
+    position: relative;
+    z-index: 1;
   }
   :global(html[data-view='lab']) body {
     overflow: hidden;

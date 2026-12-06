@@ -1,0 +1,248 @@
+---
+/**
+ * The living wiring behind the flat view: a fixed full-screen canvas with
+ * signal pulses, and on mouse-type pointers a probe lens that x-rays the
+ * metal layers under the page.
+ */
+---
+
+<canvas id="wires" class="wires" aria-hidden="true"></canvas>
+
+<script>
+  import { drawBaseLayer, drawXrayLayer, generateWires, pointAt, type Wire } from '../lib/wiring';
+
+  const canvas = document.getElementById('wires') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d', { alpha: true })!;
+  const readout = document.getElementById('probe-xy');
+  const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  const fineQuery = matchMedia('(pointer: fine)');
+
+  const LENS = 120;
+  const PULSES = 40;
+  const MAX_DPR = 2;
+
+  let W = 0;
+  let H = 0;
+  let dpr = 1;
+  let wires: Wire[] = [];
+  let base: HTMLCanvasElement | null = null;
+  let xray: HTMLCanvasElement | null = null;
+  let xrayPending = false;
+  type Pulse = { w: Wire; d: number; v: number; gold: boolean };
+  let pulses: Pulse[] = [];
+  const probe = { x: 0, y: 0, tx: 0, ty: 0, on: false };
+
+  let visible = false; // canvas on screen (the flat view is showing)
+  let paused = false; // the zoom overlay covers the page
+  let raf = 0;
+  let last = 0;
+
+  const rand = Math.random;
+  function layer(draw: (g: CanvasRenderingContext2D) => void) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(H * dpr);
+    const g = c.getContext('2d')!;
+    g.scale(dpr, dpr);
+    draw(g);
+    return c;
+  }
+
+  function spawn(p?: Pulse): Pulse {
+    const q = p ?? ({} as Pulse);
+    q.w = wires[Math.floor(rand() * wires.length)];
+    q.d = 0;
+    q.v = 60 + rand() * 100;
+    q.gold = rand() < 0.3;
+    return q;
+  }
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    wires = generateWires(W, H, { grid: 22, areaPerWire: 9000, seed: 7 });
+    base = layer((g) => drawBaseLayer(g, wires));
+    xray = null; // rebuilt on the next probe move
+    pulses = wires.length ? Array.from({ length: Math.min(PULSES, wires.length) }, () => spawn()) : [];
+    // stagger the pulses so they don't all start at a via
+    for (const p of pulses) p.d = rand() * p.w.total;
+    if (probe.on) ensureXray();
+    stop();
+    last = performance.now();
+    frame(last);
+  }
+
+  async function ensureXray() {
+    if (xray || xrayPending) return;
+    xrayPending = true;
+    try {
+      await document.fonts.load("500 11px 'Saira Semi Condensed'");
+    } catch {
+      /* fall back to the default face */
+    }
+    xray = layer((g) => drawXrayLayer(g, wires, W, H));
+    xrayPending = false;
+    requestFrame();
+  }
+
+  function drawLens() {
+    if (!probe.on || !xray) return;
+    const { x, y } = probe;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, LENS, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(xray, 0, 0);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(224, 178, 92, 0.9)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, LENS, 0, Math.PI * 2);
+    // tick marks every 15°, long ones on the axes
+    for (let a = 0; a < 360; a += 15) {
+      const r1 = a % 90 === 0 ? LENS + 12 : LENS + 5;
+      const rad = (a * Math.PI) / 180;
+      ctx.moveTo(x + Math.cos(rad) * LENS, y + Math.sin(rad) * LENS);
+      ctx.lineTo(x + Math.cos(rad) * r1, y + Math.sin(rad) * r1);
+    }
+    ctx.moveTo(x - 8, y);
+    ctx.lineTo(x + 8, y);
+    ctx.moveTo(x, y - 8);
+    ctx.lineTo(x, y + 8);
+    ctx.stroke();
+  }
+
+  function frame(now: number) {
+    raf = 0;
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    const reduced = reducedQuery.matches;
+    // the lens eases toward the pointer; under reduced motion it jumps
+    const k = reduced ? 1 : 0.22;
+    probe.x += (probe.tx - probe.x) * k;
+    probe.y += (probe.ty - probe.y) * k;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (base) ctx.drawImage(base, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (!reduced) {
+      ctx.lineWidth = 2;
+      for (const p of pulses) {
+        p.d += p.v * dt;
+        if (p.d > p.w.total) {
+          spawn(p);
+          continue;
+        }
+        const [x, y] = pointAt(p.w, p.d);
+        const [tx, ty] = pointAt(p.w, Math.max(0, p.d - 26));
+        ctx.strokeStyle = p.gold ? 'rgba(224, 178, 92, 0.9)' : 'rgba(127, 211, 220, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+    }
+    drawLens();
+    if (!reduced) requestFrame();
+  }
+
+  function requestFrame() {
+    if (!raf && visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function stop() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  // ---- pointer: the probe follows mouse-type pointers only ----
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse' || !fineQuery.matches) return;
+      probe.tx = e.clientX;
+      probe.ty = e.clientY;
+      if (!probe.on) {
+        probe.on = true;
+        probe.x = e.clientX;
+        probe.y = e.clientY;
+        ensureXray();
+      }
+      // 1 css px = 2.4 µm on this die
+      if (readout) readout.textContent = `${Math.round(e.clientX * 2.4)}, ${Math.round((e.clientY + window.scrollY) * 2.4)} µm`;
+      if (reducedQuery.matches) requestFrame();
+    },
+    { passive: true },
+  );
+  document.documentElement.addEventListener('pointerleave', () => {
+    probe.on = false;
+    requestFrame();
+  });
+
+  // ---- lifecycle: only run while the canvas is on screen and the tab is visible ----
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) {
+      if (!base) build();
+      last = performance.now();
+      requestFrame();
+    } else stop();
+  }).observe(canvas);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else {
+      last = performance.now();
+      requestFrame();
+    }
+  });
+  window.addEventListener('die:zoom', (e) => {
+    paused = (e as CustomEvent<{ open: boolean }>).detail.open;
+    if (paused) stop();
+    else {
+      last = performance.now();
+      requestFrame();
+    }
+  });
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      // phones fire resize when the URL bar slides; only rebuild for real changes
+      if (Math.abs(window.innerWidth - W) < 2 && Math.abs(window.innerHeight - H) < 120) return;
+      if (visible) build();
+      else base = null;
+    }, 150);
+  });
+  reducedQuery.addEventListener('change', () => requestFrame());
+</script>
+
+<style>
+  .wires {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+  }
+  :global(html[data-boot='run']) .wires {
+    animation: wires-in 1s ease-out 0.5s both;
+  }
+  @keyframes wires-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media print {
+    .wires {
+      display: none;
+    }
+  }
+</style>

@@ -528,6 +528,12 @@ const shortDate = (iso: string) =>
     fill: var(--gold);
   }
 
+  /* a narrower, taller frame: keep the import cluster in it rather than the panel */
+  @media (min-width: 861px) and (max-width: 1100px) {
+    .blk-shot :global(img) {
+      object-position: 14% 50%;
+    }
+  }
   @media (max-width: 860px) {
     .floor {
       grid-template-columns: 1fr;

@@ -1,7 +1,8 @@
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { PerformanceMonitor, type CameraControls } from '@react-three/drei';
 import { Scene, type Quality } from './Scene';
+import * as THREE from 'three';
 import { SHOT_HOME, SHOT_OVERVIEW, SHOT_START, SHOT_WORKSTATION, shotForSelected, type Shot } from './layout';
 import type { LabData, PanelProject } from './types';
 
@@ -48,6 +49,61 @@ function isSoftwareRenderer(gl: WebGLRenderingContext | WebGL2RenderingContext) 
 const MAX_DPR = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.75);
 const MIN_DPR = 0.6;
 
+type Layout = 'wide' | 'portrait' | 'landscape';
+
+/** Phones in portrait get a bottom sheet; short landscape screens get a tighter desktop layout. */
+function layoutFor(w: number, h: number): Layout {
+  if (w <= 760 && h > w) return 'portrait';
+  if (h <= 500) return 'landscape';
+  return 'wide';
+}
+
+function useLayout(): Layout {
+  const [layout, setLayout] = useState<Layout>(() => layoutFor(window.innerWidth, window.innerHeight));
+  useEffect(() => {
+    const onResize = () => setLayout(layoutFor(window.innerWidth, window.innerHeight));
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
+  return layout;
+}
+
+/** Portrait screens see far less sideways: widen the lens there. */
+const FOV: Record<Layout, number> = { wide: 45, landscape: 45, portrait: 60 };
+
+function LensRig({ layout }: { layout: Layout }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  useEffect(() => {
+    camera.fov = FOV[layout];
+    camera.updateProjectionMatrix();
+  }, [camera, layout]);
+  return null;
+}
+
+/**
+ * Adapt a desktop camera shot to the screen: pull back on narrow screens, and in
+ * portrait lower the view while a bottom sheet is open so the hologram sits above it.
+ */
+function frameShot(shot: Shot, layout: Layout, close: boolean, sheetOpen: boolean): Shot {
+  const [p, t] = shot;
+  if (layout === 'wide') return shot;
+  const aspect = window.innerWidth / window.innerHeight;
+  const k = layout === 'portrait' ? (close ? 1.35 : THREE.MathUtils.clamp(0.95 / aspect, 1, 2.1)) : 1.1;
+  const pos = t.clone().add(p.clone().sub(t).multiplyScalar(k));
+  const target = t.clone();
+  if (layout === 'portrait' && sheetOpen) {
+    pos.y -= 2.7;
+    target.y -= 2.7;
+  }
+  return [pos, target];
+}
+
+const COARSE = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+
 /** factor 0..1 from the PerformanceMonitor: 1 = full quality, 0 = lightest. */
 function tierFor(factor: number): Quality {
   return factor >= 0.67 ? 'high' : factor >= 0.34 ? 'medium' : 'low';
@@ -71,11 +127,15 @@ export function Lab({ data }: { data: LabData }) {
   const [pinnedTech, setPinnedTech] = useState<string | null>(null);
   const panelHeading = useRef<HTMLHeadingElement>(null);
   const aboutHeading = useRef<HTMLHeadingElement>(null);
+  const layout = useLayout();
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
 
-  const fly = useCallback((shot: Shot, smooth = true) => {
+  /** close = a framed close-up (project on the table, workstation); sheet = a panel is open */
+  const fly = useCallback((shot: Shot, smooth = true, close = false, sheet = false) => {
     const c = controls.current;
     if (!c) return Promise.resolve();
-    const [p, t] = shot;
+    const [p, t] = frameShot(shot, layoutRef.current, close, sheet);
     return c.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, smooth);
   }, []);
 
@@ -133,15 +193,15 @@ export function Lab({ data }: { data: LabData }) {
     }
     if (selected) {
       const i = projects.findIndex((p) => p.slug === selected);
-      fly(shotForSelected(selected, i));
+      fly(shotForSelected(selected, i), true, true, true);
       requestAnimationFrame(() => panelHeading.current?.focus({ preventScroll: true }));
     } else if (workstation) {
-      fly(SHOT_WORKSTATION);
+      fly(SHOT_WORKSTATION, true, false, true);
       requestAnimationFrame(() => aboutHeading.current?.focus({ preventScroll: true }));
     } else {
       fly(SHOT_OVERVIEW);
     }
-  }, [selected, workstation, ready, introDone, projects, fly]);
+  }, [selected, workstation, ready, introDone, projects, fly, layout]);
 
   const select = useCallback(
     (slug: string) => {
@@ -179,7 +239,7 @@ export function Lab({ data }: { data: LabData }) {
   const current = projects.find((p) => p.slug === selected) ?? null;
 
   return (
-    <div className="lab">
+    <div className={`lab lab--${layout}${current || workstation ? ' has-sheet' : ''}`}>
       <CanvasBoundary>
         <Canvas
           className="lab-canvas"
@@ -192,12 +252,14 @@ export function Lab({ data }: { data: LabData }) {
             // ?labdebug exposes the renderer state for profiling in the console
             if (location.search.includes('labdebug')) (window as unknown as { __pgLab: unknown }).__pgLab = state;
             gl.domElement.addEventListener('webglcontextlost', () => goFlat('webgl-failed', false), { once: true });
-            const start = isSoftwareRenderer(gl.getContext()) ? 0 : 1;
+            // software rendering starts lightest; phones and tablets start in the middle and adapt
+            const start = isSoftwareRenderer(gl.getContext()) ? 0 : COARSE ? 0.5 : 1;
             setStartFactor(start);
             setFactor(start);
             setReady(true);
           }}
         >
+          <LensRig layout={layout} />
           {startFactor !== null && (
             <PerformanceMonitor
               factor={startFactor}
@@ -294,8 +356,9 @@ export function Lab({ data }: { data: LabData }) {
                   type="button"
                   className="chip"
                   aria-pressed={pinnedTech === t.label}
-                  onMouseEnter={() => setTech(t.label)}
-                  onMouseLeave={() => setTech(null)}
+                  // hover preview for mice only; on touch a tap pins the chip instead
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setTech(t.label)}
+                  onPointerLeave={(e) => e.pointerType === 'mouse' && setTech(null)}
                   onFocus={() => setTech(t.label)}
                   onBlur={() => setTech(null)}
                   onClick={() => setPinnedTech((cur) => (cur === t.label ? null : t.label))}

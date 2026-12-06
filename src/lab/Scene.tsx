@@ -57,7 +57,7 @@ export function Scene(props: SceneProps) {
           project={p}
           index={i}
           selected={selected === p.slug}
-          anySelected={selected !== null}
+          anySelected={selected !== null || props.workstationOpen}
           dimmed={selected !== null && selected !== p.slug}
           highlighted={highlighted.includes(p.slug)}
           onSelect={props.onSelect}
@@ -345,7 +345,7 @@ function Workstation({ open, onOpen }: { open: boolean; onOpen: () => void }) {
         <meshBasicMaterial color={glowColor(EMBER, hovered ? 1.4 : 0.7)} toneMapped={false} transparent opacity={0.35} />
       </mesh>
       <Html position={[0, 2.55, -0.3]} center distanceFactor={13} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-        <span className="lab-tag lab-tag--front">About, résumé and contact</span>
+        <span className={`lab-tag lab-tag--front${open ? ' is-away' : ''}`}>About, résumé and contact</span>
       </Html>
     </group>
   );

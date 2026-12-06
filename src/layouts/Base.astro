@@ -38,7 +38,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             try {
               pref = localStorage.getItem('pg-view');
             } catch (e) {}
-            var small = matchMedia('(max-width: 760px), (max-height: 480px)').matches;
             var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
             var webgl = false;
             try {
@@ -47,12 +46,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             } catch (e) {}
             var reason = '';
             if (!webgl) reason = 'no-webgl';
-            else if (small) reason = 'small';
             else if (pref === 'plain') reason = 'chosen';
             else if (reduced && pref !== 'lab') reason = 'reduced-motion';
             root.dataset.view = reason ? 'plain' : 'lab';
             root.dataset.reason = reason;
-            root.dataset.labCapable = webgl && !small ? 'yes' : 'no';
+            root.dataset.labCapable = webgl ? 'yes' : 'no';
           })();
         </script>
       )

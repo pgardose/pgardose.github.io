@@ -324,3 +324,213 @@
     display: none;
   }
 }
+
+/* ======================================================================
+   Phones and small tablets
+   ====================================================================== */
+
+/* shared: compact buttons and swipeable rows */
+.lab--portrait .hud,
+.lab--landscape .hud {
+  --edge: 0.7rem;
+}
+.lab--portrait .hud-links .btn,
+.lab--landscape .hud-links .btn {
+  flex: none;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.8rem;
+}
+.lab--portrait .hud-tech-hint,
+.lab--landscape .hud-tech-hint,
+.lab--portrait .hud-h {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.lab--portrait .hud-tech .chips,
+.lab--landscape .hud-tech .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.lab--portrait .hud-tech .chips li,
+.lab--landscape .hud-tech .chips li {
+  flex: none;
+}
+.lab--portrait .hud-links::-webkit-scrollbar,
+.lab--portrait .hud-projects::-webkit-scrollbar,
+.lab--portrait .hud-tech .chips::-webkit-scrollbar,
+.lab--landscape .hud-tech .chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- portrait: header on top, rows at the bottom, bottom sheet ---------- */
+.lab--portrait .hud-id {
+  right: var(--edge);
+  max-width: none;
+}
+.lab--portrait .hud-id h1 {
+  font-size: 1.2rem;
+}
+.lab--portrait .hud-headline {
+  font-size: 0.9rem;
+  margin: 0.15rem 0 0;
+}
+.lab--portrait .hud-tz {
+  font-size: 0.75rem;
+}
+.lab--portrait .hud-links {
+  top: 5.3rem;
+  left: var(--edge);
+  right: var(--edge);
+  max-width: none;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lab--portrait .hud-projects {
+  top: auto;
+  bottom: var(--edge);
+  left: var(--edge);
+  right: var(--edge);
+  width: auto;
+  max-height: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.lab--portrait .hud-projects ul {
+  display: flex;
+  gap: 0.2rem;
+  flex: none;
+}
+.lab--portrait .hud-project {
+  width: auto;
+  white-space: nowrap;
+  padding: 0.45rem 0.6rem;
+  border-left: 0;
+  border-bottom: 2px solid transparent;
+}
+.lab--portrait .hud-project[aria-pressed='true'] {
+  border-bottom-color: var(--holo);
+}
+.lab--portrait .hud-project.is-lit {
+  border-bottom-color: var(--ember);
+}
+.lab--portrait .hud-project-pitch {
+  display: none;
+}
+.lab--portrait .hud-actions {
+  flex: none;
+  margin: 0;
+}
+
+.lab--portrait .hud-tech {
+  left: var(--edge);
+  right: var(--edge);
+  width: auto;
+  transform: none;
+  bottom: calc(var(--edge) + 3.55rem);
+  padding: 0.45rem 0.5rem;
+}
+
+.lab--portrait .hud-panels {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: 52vh;
+  height: 52dvh;
+  padding: 0 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+  gap: 0.5rem;
+  z-index: 2;
+}
+.lab--portrait .unfold {
+  animation-name: sheet-up;
+  transform-origin: bottom center;
+}
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(35%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lab--portrait .hud-panel h2 {
+  font-size: var(--step-1);
+}
+.lab--portrait .hud-skip {
+  bottom: 8.4rem;
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+}
+.lab--portrait .hud-slow {
+  top: 8.6rem;
+}
+/* while a sheet is open the bottom rows sit underneath it */
+.lab--portrait.has-sheet .hud-projects,
+.lab--portrait.has-sheet .hud-tech {
+  visibility: hidden;
+}
+
+/* ---------- landscape phones: the desktop layout, tightened ---------- */
+.lab--landscape .hud-id h1 {
+  font-size: 1.1rem;
+}
+.lab--landscape .hud-headline {
+  font-size: 0.85rem;
+  margin: 0.1rem 0 0;
+}
+.lab--landscape .hud-tz {
+  display: none;
+}
+.lab--landscape .hud-links {
+  max-width: 58vw;
+}
+.lab--landscape .hud-projects {
+  top: 3.6rem;
+  bottom: var(--edge);
+  width: 11rem;
+  max-height: none;
+  padding: 0.5rem 0.4rem;
+}
+.lab--landscape .hud-h {
+  font-size: 0.85rem;
+}
+.lab--landscape .hud-project {
+  padding: 0.3rem 0.5rem;
+}
+.lab--landscape .hud-project-title {
+  font-size: 0.9rem;
+}
+.lab--landscape .hud-tech {
+  left: calc(var(--edge) + 11.6rem);
+  right: var(--edge);
+  width: auto;
+  transform: none;
+  bottom: var(--edge);
+  padding: 0.4rem 0.5rem;
+}
+.lab--landscape .hud-panels {
+  top: 3.4rem;
+  bottom: calc(var(--edge) + 3.2rem);
+  width: min(22rem, 46vw);
+}
+.lab--landscape .hud-skip {
+  bottom: 3.8rem;
+}

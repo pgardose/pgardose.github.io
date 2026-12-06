@@ -27,7 +27,7 @@ To profile, open `/?labdebug` and the renderer state is available in the console
 
 ## Fallback rules
 
-The flat view is shown when the screen is phone-sized, `prefers-reduced-motion` is set, WebGL is missing or fails, or the visitor chose "Plain view" (remembered in localStorage).
+The 3D lab runs on phones too, with its own layouts: portrait gets a compact header, swipeable project and tech rows, and a bottom sheet for project details; short landscape screens get a tightened desktop layout. The flat view is shown when `prefers-reduced-motion` is set, WebGL is missing or fails, or the visitor chose "Plain view" (remembered in localStorage).
 
 ## Deploy
 

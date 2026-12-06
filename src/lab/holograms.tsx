@@ -11,6 +11,8 @@ import * as THREE from 'three';
 
 export const CYAN = '#7fd3dc';
 export const EMBER = '#e0b25c';
+/** Gold above this multiplier clips toward white under bloom; keep it gold. */
+export const GOLD_MAX = 1.85;
 
 /** Brightness for the current hologram: front tier glows brighter. */
 const GlowContext = createContext(1);
@@ -20,7 +22,10 @@ export function GlowProvider({ value, children }: { value: number; children: Rea
 
 function useHoloColor(hex: string, boost = 1) {
   const glow = useContext(GlowContext);
-  return useMemo(() => new THREE.Color(hex).multiplyScalar(glow * boost), [hex, glow, boost]);
+  return useMemo(() => {
+    const k = glow * boost;
+    return new THREE.Color(hex).multiplyScalar(hex === EMBER ? Math.min(k, GOLD_MAX) : k);
+  }, [hex, glow, boost]);
 }
 
 function HoloMaterial({ color = CYAN, boost = 1, opacity = 0.9, wireframe = false }: { color?: string; boost?: number; opacity?: number; wireframe?: boolean }) {

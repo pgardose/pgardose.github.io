@@ -19,16 +19,6 @@
   --text: #e4edf1;
   --text-2: #8fa5b1;
 
-  /* old names, kept as aliases while the components migrate */
-  --void: var(--wafer);
-  --hull: var(--substrate);
-  --hull-2: #10222f;
-  --holo: var(--trace);
-  --holo-dim: var(--trace-dim);
-  --holo-faint: var(--trace-faint);
-  --ember: var(--gold);
-  --ember-dim: var(--gold-deep);
-
   /* type */
   --display: 'Saira Semi Condensed', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
   --body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
@@ -194,8 +184,7 @@ code {
   border: 1px solid var(--frame-edge);
   background: var(--frame-fill);
 }
-.frame--gold,
-.frame--ember {
+.frame--gold {
   --frame-edge: var(--gold-deep);
 }
 
@@ -260,14 +249,12 @@ button.chip[aria-pressed='true'] {
   border-color: var(--trace);
   color: var(--text);
 }
-.btn--gold,
-.btn--ember {
+.btn--gold {
   color: var(--wafer);
   background: var(--gold);
   border-color: var(--gold);
 }
-.btn--gold:hover,
-.btn--ember:hover {
+.btn--gold:hover {
   color: var(--wafer);
   background: #ecc57a;
   border-color: #ecc57a;

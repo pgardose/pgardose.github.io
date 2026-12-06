@@ -5,25 +5,10 @@ import { Scene, type Quality } from './Scene';
 import * as THREE from 'three';
 import { SHOT_HOME, SHOT_OVERVIEW, SHOT_START, SHOT_WORKSTATION, shotForSelected, type Shot } from './layout';
 import type { LabData, PanelProject } from './types';
+import { allNets } from '../data/tech';
 
-/** Tech chips: hovering one links the holograms of every project that uses it. */
-const TECHS: { label: string; match: string[] }[] = [
-  { label: 'TypeScript', match: ['typescript'] },
-  { label: 'React', match: ['react'] },
-  { label: 'three.js', match: ['three.js'] },
-  { label: 'Gemini', match: ['gemini'] },
-  { label: 'PHP / Laravel', match: ['php', 'laravel'] },
-  { label: 'Java', match: ['java'] },
-  { label: 'Tailwind', match: ['tailwind'] },
-  { label: 'SQLite', match: ['sqlite', 'sqflite'] },
-  { label: 'Flutter', match: ['flutter', 'dart'] },
-];
-
-function usesTech(p: PanelProject, tech: string) {
-  const t = TECHS.find((x) => x.label === tech);
-  if (!t) return false;
-  return p.stack.some((s) => t.match.some((m) => s.toLowerCase().startsWith(m)));
-}
+/** Tech pins come from the same nets as the flat view's floorplan (src/data/tech.ts). */
+const usesTech = (p: PanelProject, net: string) => p.nets.includes(net);
 
 declare global {
   interface Window {
@@ -103,6 +88,13 @@ function frameShot(shot: Shot, layout: Layout, close: boolean, sheetOpen: boolea
 }
 
 const COARSE = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+
+/** Profiling only: /?labdebug&labq=high|medium|low pins the quality tier. */
+const FORCED: number | null = (() => {
+  if (typeof location === 'undefined' || !location.search.includes('labdebug')) return null;
+  const q = new URLSearchParams(location.search).get('labq');
+  return q === 'high' ? 1 : q === 'medium' ? 0.5 : q === 'low' ? 0 : null;
+})();
 
 /** factor 0..1 from the PerformanceMonitor: 1 = full quality, 0 = lightest. */
 function tierFor(factor: number): Quality {
@@ -237,6 +229,11 @@ export function Lab({ data }: { data: LabData }) {
     [activeTech, projects],
   );
   const current = projects.find((p) => p.slug === selected) ?? null;
+  const nets = useMemo(() => allNets(projects), [projects]);
+  // nets shared by two or more projects first; the rest behind a toggle
+  const shared = useMemo(() => nets.filter((n) => projects.filter((p) => usesTech(p, n)).length > 1), [nets, projects]);
+  const [allTech, setAllTech] = useState(false);
+  const shownNets = allTech || layout !== 'wide' ? nets : shared.includes(pinnedTech ?? '') || !pinnedTech ? shared : [...shared, pinnedTech];
 
   return (
     <div className={`lab lab--${layout}${current || workstation ? ' has-sheet' : ''}`}>
@@ -253,14 +250,14 @@ export function Lab({ data }: { data: LabData }) {
             if (location.search.includes('labdebug')) (window as unknown as { __pgLab: unknown }).__pgLab = state;
             gl.domElement.addEventListener('webglcontextlost', () => goFlat('webgl-failed', false), { once: true });
             // software rendering starts lightest; phones and tablets start in the middle and adapt
-            const start = isSoftwareRenderer(gl.getContext()) ? 0 : COARSE ? 0.5 : 1;
+            const start = FORCED ?? (isSoftwareRenderer(gl.getContext()) ? 0 : COARSE ? 0.5 : 1);
             setStartFactor(start);
             setFactor(start);
             setReady(true);
           }}
         >
           <LensRig layout={layout} />
-          {startFactor !== null && (
+          {startFactor !== null && FORCED === null && (
             <PerformanceMonitor
               factor={startFactor}
               step={0.25}
@@ -295,24 +292,28 @@ export function Lab({ data }: { data: LabData }) {
 
       <div className="hud">
         <header className="hud-id">
-          <h1>{profile.name}</h1>
+          <h1 className="split-name hud-name">
+            <span>{profile.nameLines[0]}</span>{' '}
+            <span className="outline">{profile.nameLines[1]}</span>
+          </h1>
           <p className="hud-headline">{profile.headline}</p>
           <p className="hud-tz">{profile.timezone}</p>
         </header>
 
         <nav className="hud-links" aria-label="Résumé and contact">
-          {profile.links.map((l) => (
-            <a
-              key={l.key}
-              className={`btn${l.key === 'resume' ? ' btn--ember' : ''}${l.placeholder ? ' is-placeholder' : ''}`}
-              href={l.href}
-              {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
-              title={l.placeholder ? `${l.label}: placeholder, set it in src/data/profile.ts` : undefined}
-            >
-              {l.label}
-              {l.placeholder && <span className="placeholder-tag">(soon)</span>}
-            </a>
-          ))}
+          <ul className="pads">
+            {profile.links.map((l) => (
+              <li key={l.key}>
+                <a
+                  className={`pad${l.placeholder ? ' is-placeholder' : ''}`}
+                  href={l.href}
+                  {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
+                >
+                  {l.placeholder ? `${l.label} (coming soon)` : l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
           <button type="button" className="btn hud-plain" onClick={() => goFlat('chosen', true)}>
             Plain view
           </button>
@@ -347,26 +348,33 @@ export function Lab({ data }: { data: LabData }) {
 
         <div className="hud-tech frame">
           <p className="hud-tech-hint" id="tech-hint">
-            Point at a technology to link the projects that use it
+            Pick a technology to route it to every project that uses it
           </p>
           <ul className="chips" aria-describedby="tech-hint">
-            {TECHS.map((t) => (
-              <li key={t.label}>
+            {shownNets.map((t) => (
+              <li key={t}>
                 <button
                   type="button"
                   className="chip"
-                  aria-pressed={pinnedTech === t.label}
+                  aria-pressed={pinnedTech === t}
                   // hover preview for mice only; on touch a tap pins the chip instead
-                  onPointerEnter={(e) => e.pointerType === 'mouse' && setTech(t.label)}
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setTech(t)}
                   onPointerLeave={(e) => e.pointerType === 'mouse' && setTech(null)}
-                  onFocus={() => setTech(t.label)}
+                  onFocus={() => setTech(t)}
                   onBlur={() => setTech(null)}
-                  onClick={() => setPinnedTech((cur) => (cur === t.label ? null : t.label))}
+                  onClick={() => setPinnedTech((cur) => (cur === t ? null : t))}
                 >
-                  {t.label}
+                  {t}
                 </button>
               </li>
             ))}
+            {layout === 'wide' && shared.length < nets.length && (
+              <li>
+                <button type="button" className="chip chip--more" aria-expanded={allTech} onClick={() => setAllTech((v) => !v)}>
+                  {allTech ? 'Fewer' : `All ${nets.length}`}
+                </button>
+              </li>
+            )}
           </ul>
         </div>
 
@@ -376,10 +384,10 @@ export function Lab({ data }: { data: LabData }) {
         {ready && !introDone && <p className="hud-skip">Click or press any key to skip the intro</p>}
 
         {struggling && !slowDismissed && (
-          <div className="hud-slow frame frame--ember" role="status">
+          <div className="hud-slow frame frame--gold" role="status">
             <p>The 3D lab is running slowly on this device.</p>
             <p className="hud-panel-links">
-              <button type="button" className="btn btn--ember" onClick={() => goFlat('chosen', true)}>
+              <button type="button" className="btn btn--gold" onClick={() => goFlat('chosen', true)}>
                 Switch to plain view
               </button>
               <button type="button" className="btn" onClick={() => setSlowDismissed(true)}>
@@ -405,7 +413,7 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
   return (
     <section className="hud-panels" aria-labelledby="hud-panel-h">
       <div className="unfold">
-        <div className={`frame${p.slug === 'orrery' ? ' frame--ember' : ''} hud-panel`}>
+        <div className="chamfer hud-panel hud-panel--lead">
           <button type="button" className="hud-close" onClick={onClose} aria-label={`Close ${p.title} and send it back`}>
             Close
           </button>
@@ -454,7 +462,7 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
               </a>
             )}
             {p.privateNote && <span className="private-note">{p.privateNote}</span>}
-            <a className="btn btn--ember" href={p.caseUrl}>
+            <a className="btn btn--gold" href={p.caseUrl}>
               Read the case study
             </a>
           </p>
@@ -479,7 +487,7 @@ function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: 
   return (
     <section className="hud-panels" aria-labelledby="hud-about-h">
       <div className="unfold">
-        <div className="frame frame--ember hud-panel">
+        <div className="chamfer hud-panel hud-panel--lead">
           <button type="button" className="hud-close" onClick={onClose} aria-label="Close the workstation">
             Close
           </button>
@@ -509,12 +517,11 @@ function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: 
             {profile.links.map((l) => (
               <a
                 key={l.key}
-                className={`btn${l.key === 'resume' ? ' btn--ember' : ''}${l.placeholder ? ' is-placeholder' : ''}`}
+                className={`pad${l.placeholder ? ' is-placeholder' : ''}`}
                 href={l.href}
                 {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
               >
-                {l.label}
-                {l.placeholder && <span className="placeholder-tag">(soon)</span>}
+                {l.placeholder ? `${l.label} (coming soon)` : l.label}
               </a>
             ))}
           </p>

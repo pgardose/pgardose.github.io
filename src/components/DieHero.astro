@@ -74,7 +74,16 @@ const [line1, line2] = profile.nameLines;
     grid-template-rows: auto 1fr auto;
   }
 
+  /* full-height layer moved with a transform, so the sweep never counts as a layout shift */
   .scan {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .scan::before {
+    content: '';
     position: absolute;
     left: 0;
     right: 0;
@@ -82,9 +91,6 @@ const [line1, line2] = profile.nameLines;
     height: 2px;
     background: var(--trace);
     box-shadow: 0 0 24px 4px rgba(127, 211, 220, 0.5);
-    opacity: 0;
-    pointer-events: none;
-    z-index: 2;
   }
 
   /* ---- top row: bond pads, site links, clock ---- */
@@ -215,14 +221,14 @@ const [line1, line2] = profile.nameLines;
   }
   @keyframes scan {
     0% {
-      top: 0;
+      transform: translateY(0);
       opacity: 1;
     }
     90% {
       opacity: 1;
     }
     100% {
-      top: 100%;
+      transform: translateY(100%);
       opacity: 0;
     }
   }

@@ -187,7 +187,10 @@ export function Lab({ data }: { data: LabData }) {
           camera={{ fov: 45, near: 0.1, far: 120, position: SHOT_START[0].toArray() }}
           gl={{ powerPreference: 'high-performance', antialias: false }}
           aria-hidden="true"
-          onCreated={({ gl }) => {
+          onCreated={(state) => {
+            const { gl } = state;
+            // ?labdebug exposes the renderer state for profiling in the console
+            if (location.search.includes('labdebug')) (window as unknown as { __pgLab: unknown }).__pgLab = state;
             gl.domElement.addEventListener('webglcontextlost', () => goFlat('webgl-failed', false), { once: true });
             const start = isSoftwareRenderer(gl.getContext()) ? 0 : 1;
             setStartFactor(start);

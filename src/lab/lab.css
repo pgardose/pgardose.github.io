@@ -35,6 +35,7 @@
   user-select: none;
 }
 .lab-tag--front {
+  font-size: 15px;
   color: var(--trace);
   border-color: rgba(127, 211, 220, 0.55);
 }
@@ -54,11 +55,22 @@
   pointer-events: auto;
 }
 
-.hud-id {
+.hud > .hud-side {
   position: absolute;
   top: var(--edge);
   left: var(--edge);
+  bottom: var(--edge);
   max-width: 30rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  pointer-events: none;
+}
+.hud-side > * {
+  pointer-events: auto;
+}
+.hud-id {
   text-shadow: 0 0 18px rgba(4, 16, 26, 0.9);
 }
 .hud-name {
@@ -105,13 +117,11 @@
   color: var(--text-2);
 }
 
-/* project list */
+/* project list: under the name block, as tall as the screen allows */
 .hud-projects {
-  position: absolute;
-  left: var(--edge);
-  top: 11rem;
+  flex: 0 1 auto;
+  min-height: 0;
   width: 15.5rem;
-  max-height: calc(100vh - 11rem - 10.5rem);
   overflow-y: auto;
   padding: 0.9rem 0.6rem 0.8rem;
   --frame-fill: rgba(6, 22, 33, 0.78);
@@ -198,6 +208,18 @@
 .hud-tech .chips {
   justify-content: flex-start;
 }
+/* all technologies: two rows and a scroll, so the panel never climbs over the scene's labels */
+.lab--wide .hud-tech .chips {
+  max-height: 5.2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--trace-dim) transparent;
+}
+.lab--wide .hud-tech .chips.is-all {
+  mask-image: linear-gradient(#000 calc(100% - 1.4rem), transparent);
+  padding-bottom: 0.8rem;
+}
 .chip--more {
   border-style: dashed;
 }
@@ -257,6 +279,9 @@
 }
 .hud-panel .status {
   margin-bottom: 0.5rem;
+}
+.hud-case {
+  margin: 0.75rem 0 0.9rem;
 }
 .hud-pitch {
   font-size: var(--step-0) !important;
@@ -342,6 +367,23 @@
     display: none;
   }
 }
+/* below ~1000px the centred tech panel reaches under the list: stop the list above it */
+@media (max-width: 1000px) {
+  .lab--wide .hud > .hud-side {
+    bottom: calc(var(--edge) + 7rem);
+  }
+}
+
+/* a horizontal scroller with more past an edge fades out there */
+.fade-r {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.fade-l {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+}
+.fade-l.fade-r {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
 
 /* ======================================================================
    Phones and small tablets
@@ -379,15 +421,22 @@
 .lab--landscape .hud-tech .chips li {
   flex: none;
 }
-.lab--portrait .hud-links::-webkit-scrollbar,
-.lab--portrait .hud-projects::-webkit-scrollbar,
+.lab--portrait .hud-links .pads::-webkit-scrollbar,
+.lab--landscape .hud-links .pads::-webkit-scrollbar,
+.lab--portrait .hud-scroll::-webkit-scrollbar,
 .lab--portrait .hud-tech .chips::-webkit-scrollbar,
 .lab--landscape .hud-tech .chips::-webkit-scrollbar {
   display: none;
 }
 
 /* ---------- portrait: header on top, rows at the bottom, bottom sheet ---------- */
+.lab--portrait .hud > .hud-side {
+  display: contents;
+}
 .lab--portrait .hud-id {
+  position: absolute;
+  top: var(--edge);
+  left: var(--edge);
   right: var(--edge);
   max-width: none;
 }
@@ -398,12 +447,20 @@
 .lab--landscape .hud-links {
   --bond: 0px;
 }
+/* only the pads scroll: "Plain view" stays whole on screen */
+.lab--portrait .hud-links,
+.lab--landscape .hud-links {
+  flex-wrap: nowrap;
+}
 .lab--portrait .hud-links .pads,
 .lab--landscape .hud-links .pads {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   justify-content: flex-start;
   flex-wrap: nowrap;
   gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .lab--portrait .hud-links .pads li,
 .lab--landscape .hud-links .pads li {
@@ -426,25 +483,23 @@
   left: var(--edge);
   right: var(--edge);
   max-width: none;
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  overflow-x: auto;
-  scrollbar-width: none;
+  justify-content: space-between;
 }
 
 .lab--portrait .hud-projects {
-  top: auto;
+  position: absolute;
   bottom: var(--edge);
   left: var(--edge);
   right: var(--edge);
   width: auto;
-  max-height: none;
+  padding: 0.45rem 0.5rem;
+  overflow: hidden;
+}
+.lab--portrait .hud-scroll {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.45rem 0.5rem;
   overflow-x: auto;
-  overflow-y: hidden;
   scrollbar-width: none;
 }
 .lab--portrait .hud-projects ul {
@@ -543,11 +598,12 @@
 .lab--landscape .hud-links {
   max-width: 58vw;
 }
+.lab--landscape .hud > .hud-side {
+  gap: 0.6rem;
+}
 .lab--landscape .hud-projects {
-  top: 4rem;
-  bottom: var(--edge);
+  flex: 1 1 auto;
   width: 11rem;
-  max-height: none;
   padding: 0.5rem 0.4rem;
 }
 .lab--landscape .hud-h {

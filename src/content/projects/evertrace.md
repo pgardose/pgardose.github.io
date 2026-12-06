@@ -3,6 +3,7 @@ title: EverTrace
 order: 6
 tier: back
 pitch: A desktop inventory and sales app for a clothing store, from stock levels to a sales calendar.
+blurb: Stock and sales for a clothing store, on the desktop
 role: Solo project. I built the app end to end.
 hardPart: A transaction-safe checkout, so an item can never be sold twice, even with two windows open.
 stack: [JavaFX, SQLite, Maven]

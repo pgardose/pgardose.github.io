@@ -3,16 +3,18 @@ title: SnapNote
 order: 4
 tier: back
 pitch: A mobile notes app where you photograph your notes, Gemini transcribes them, and math comes back as rendered LaTeX.
+blurb: Photograph your notes; math comes back as LaTeX
 role: Main developer; a classmate also contributed.
 hardPart: Keeping math intact from a photo to the screen, transcribed as LaTeX and rendered in the app, while everything stays on the phone.
 stack: [Flutter, Dart, sqflite, Gemini]
+team: Main developer, with a classmate
 ---
 
 ## What it does
 
 SnapNote is a local-only study notes app. You organize notes into **subjects**, each holding many **entries**. An entry can be typed, or captured as a photo and transcribed by the Gemini API. Math is kept as LaTeX (`$...$` inline, `$$...$$` block) and rendered in the app.
 
-There's no APK to download on purpose: the app reads its Gemini key from a bundled file, so a public build would expose it. The demo video shows it running instead.
+There's no APK to download on purpose: the app reads its Gemini key from a bundled file, so a public build would expose it.
 
 ## Design choices
 

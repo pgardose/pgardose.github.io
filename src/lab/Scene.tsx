@@ -366,7 +366,8 @@ function ProjectSlot({
             <meshBasicMaterial color={glowColor(CYAN, 0.6)} transparent opacity={front ? 0.045 : 0.025} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} />
           </mesh>
         )}
-        <Html position={[0, PEDESTAL_HEIGHT + 0.12, 0.8]} center distanceFactor={13} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        {/* fixed CSS size, not scaled by distance: back-tier labels stay readable */}
+        <Html position={[0, PEDESTAL_HEIGHT + 0.12, 0.8]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
           <span className={`lab-tag${front ? ' lab-tag--front' : ''}${anySelected ? ' is-away' : ''}`}>{project.title}</span>
         </Html>
       </group>
@@ -507,7 +508,7 @@ function Workstation({ open, onOpen }: { open: boolean; onOpen: () => void }) {
         <planeGeometry args={[1.0, 0.3]} />
         <meshBasicMaterial color={glowColor(EMBER, hovered ? 1.4 : 0.7)} toneMapped={false} transparent opacity={0.35} />
       </mesh>
-      <Html position={[0, 2.55, -0.3]} center distanceFactor={13} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+      <Html position={[0, 2.55, -0.3]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <span className={`lab-tag lab-tag--front${open ? ' is-away' : ''}`}>About, résumé and contact</span>
       </Html>
     </group>

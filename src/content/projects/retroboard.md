@@ -3,6 +3,7 @@ title: RetroBoard
 order: 2
 tier: front
 pitch: A real-time retro board where a whole team moves sticky notes, votes and sees each other's cursors live.
+blurb: "A live retro board: shared notes, votes and cursors"
 role: Solo project. I built the canvas, the notes and the real-time sync.
 hardPart: Real-time sync with Yjs, so notes, votes, cursors and reveal mode stay identical for everyone at once.
 stack: [React, TypeScript, Yjs, Tailwind]

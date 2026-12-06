@@ -202,6 +202,8 @@ export function Lab({ data }: { data: LabData }) {
         setIntroDone(true);
       }
       setWorkstation(false);
+      // picking a project ends the tech route that led to it, so the old highlight doesn't linger
+      setPinnedTech(null);
       setSelected((cur) => (cur === slug ? null : slug));
     },
     [introDone, fly],
@@ -291,17 +293,8 @@ export function Lab({ data }: { data: LabData }) {
       {!ready && <p className="lab-boot">Powering up the lab</p>}
 
       <div className="hud">
-        <header className="hud-id">
-          <h1 className="split-name hud-name">
-            <span>{profile.nameLines[0]}</span>{' '}
-            <span className="outline">{profile.nameLines[1]}</span>
-          </h1>
-          <p className="hud-headline">{profile.headline}</p>
-          <p className="hud-tz">{profile.timezone}</p>
-        </header>
-
         <nav className="hud-links" aria-label="Résumé and contact">
-          <ul className="pads">
+          <ul className="pads" ref={edgeFade}>
             {profile.links.map((l) => (
               <li key={l.key}>
                 <a
@@ -309,7 +302,7 @@ export function Lab({ data }: { data: LabData }) {
                   href={l.href}
                   {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
                 >
-                  {l.placeholder ? `${l.label} (coming soon)` : l.label}
+                  {l.label}
                 </a>
               </li>
             ))}
@@ -319,38 +312,51 @@ export function Lab({ data }: { data: LabData }) {
           </button>
         </nav>
 
-        <nav className="hud-projects frame" aria-label="Projects">
-          <h2 className="hud-h">Projects</h2>
-          <ul>
-            {projects.map((p) => (
-              <li key={p.slug}>
-                <button
-                  type="button"
-                  className={`hud-project${p.tier === 'front' ? ' is-front' : ''}${highlighted.includes(p.slug) ? ' is-lit' : ''}`}
-                  aria-pressed={selected === p.slug}
-                  onClick={() => select(p.slug)}
-                >
-                  <span className="hud-project-title">{p.title}</span>
-                  <span className="hud-project-pitch">{shortPitch(p.pitch)}</span>
+        {/* one flow column: the project list starts wherever the name block ends */}
+        <div className="hud-side">
+          <header className="hud-id">
+            <h1 className="split-name hud-name">
+              <span>{profile.nameLines[0]}</span> <span className="outline">{profile.nameLines[1]}</span>
+            </h1>
+            <p className="hud-headline">{profile.headline}</p>
+            <p className="hud-tz">{profile.timezone}</p>
+          </header>
+
+          <nav className="hud-projects frame" aria-label="Projects">
+            <h2 className="hud-h">Projects</h2>
+            <div className="hud-scroll" ref={edgeFade}>
+              <ul>
+                {projects.map((p) => (
+                  <li key={p.slug}>
+                    <button
+                      type="button"
+                      className={`hud-project${p.tier === 'front' ? ' is-front' : ''}${highlighted.includes(p.slug) ? ' is-lit' : ''}`}
+                      aria-pressed={selected === p.slug}
+                      onClick={() => select(p.slug)}
+                    >
+                      <span className="hud-project-title">{p.title}</span>
+                      <span className="hud-project-pitch">{p.blurb}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="hud-actions">
+                <button type="button" className="btn" onClick={openWorkstation} aria-pressed={workstation}>
+                  About me
                 </button>
-              </li>
-            ))}
-          </ul>
-          <div className="hud-actions">
-            <button type="button" className="btn" onClick={openWorkstation} aria-pressed={workstation}>
-              About me
-            </button>
-            <button type="button" className="btn" onClick={closeAll}>
-              Whole lab
-            </button>
-          </div>
-        </nav>
+                <button type="button" className="btn" onClick={closeAll}>
+                  Overview
+                </button>
+              </div>
+            </div>
+          </nav>
+        </div>
 
         <div className="hud-tech frame">
           <p className="hud-tech-hint" id="tech-hint">
             Pick a technology to route it to every project that uses it
           </p>
-          <ul className="chips" aria-describedby="tech-hint">
+          <ul className={`chips${allTech && layout === 'wide' ? ' is-all' : ''}`} aria-describedby="tech-hint" ref={edgeFade}>
             {shownNets.map((t) => (
               <li key={t}>
                 <button
@@ -401,9 +407,26 @@ export function Lab({ data }: { data: LabData }) {
   );
 }
 
-function shortPitch(s: string) {
-  const cut = s.split(/[,.:;]/)[0];
-  return cut.length > 64 ? cut.slice(0, 61).trimEnd() + '…' : cut;
+/**
+ * Horizontal scrollers on phones: fade whichever edge has more content past it,
+ * so a row that scrolls looks like it does. (React 19 ref callback with cleanup.)
+ */
+function edgeFade(el: HTMLElement | null) {
+  if (!el) return;
+  const update = () => {
+    const more = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('fade-l', more > 2 && el.scrollLeft > 2);
+    el.classList.toggle('fade-r', more > 2 && el.scrollLeft < more - 2);
+  };
+  update();
+  el.addEventListener('scroll', update, { passive: true });
+  const ro = new ResizeObserver(update);
+  ro.observe(el);
+  for (const child of el.children) ro.observe(child);
+  return () => {
+    el.removeEventListener('scroll', update);
+    ro.disconnect();
+  };
 }
 
 function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProject; headingRef: React.RefObject<HTMLHeadingElement | null>; onClose: () => void }) {
@@ -432,8 +455,13 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
               </span>
             </p>
           )}
-          <p className="hud-pitch">{p.pitch}</p>
           <Media project={p} />
+          <p className="hud-case">
+            <a className="btn btn--gold" href={p.caseUrl}>
+              Read the case study
+            </a>
+          </p>
+          <p className="hud-pitch">{p.pitch}</p>
         </div>
       </div>
       <div className="unfold unfold--late">
@@ -462,8 +490,8 @@ function ProjectPanels({ project: p, headingRef, onClose }: { project: PanelProj
               </a>
             )}
             {p.privateNote && <span className="private-note">{p.privateNote}</span>}
-            <a className="btn btn--gold" href={p.caseUrl}>
-              Read the case study
+            <a className="pad" href={p.contactHref}>
+              Email me about this project
             </a>
           </p>
         </div>
@@ -479,7 +507,7 @@ function Media({ project: p }: { project: PanelProject }) {
   if (p.poster) {
     return <img className="media" src={p.poster.src} alt={p.poster.alt} width={p.poster.width} height={p.poster.height} decoding="async" />;
   }
-  return <div className="media-placeholder">Demo video coming soon</div>;
+  return <p className="media-none">No screenshots of {p.title} on this site.</p>;
 }
 
 function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: React.RefObject<HTMLHeadingElement | null>; onClose: () => void }) {
@@ -521,7 +549,7 @@ function AboutPanel({ data, headingRef, onClose }: { data: LabData; headingRef: 
                 href={l.href}
                 {...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
               >
-                {l.placeholder ? `${l.label} (coming soon)` : l.label}
+                {l.label}
               </a>
             ))}
           </p>

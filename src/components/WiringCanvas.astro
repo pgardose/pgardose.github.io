@@ -18,6 +18,10 @@
   const fineQuery = matchMedia('(pointer: fine)');
 
   const LENS = 120;
+  /** the lens hides after this long without the mouse moving */
+  const IDLE_MS = 1500;
+  /** the lens never covers things you click: blocks, pins, pads, the dialog */
+  const NO_PROBE = '.blk, .pin, .pad, #zoom, #zoom-backdrop';
   const PULSES = 40;
   const MAX_DPR = 2;
 
@@ -83,7 +87,7 @@
     } catch {
       /* fall back to the default face */
     }
-    xray = layer((g) => drawXrayLayer(g, wires, W, H));
+    xray = layer((g) => drawXrayLayer(g, wires, W, H, { palette: 'trace' }));
     xrayPending = false;
     requestFrame();
   }
@@ -98,7 +102,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(xray, 0, 0);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(224, 178, 92, 0.9)';
+    ctx.strokeStyle = 'rgba(127, 211, 220, 0.9)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(x, y, LENS, 0, Math.PI * 2);
@@ -161,17 +165,29 @@
   }
 
   // ---- pointer: the probe follows mouse-type pointers only ----
+  let idle = 0;
+  function hideProbe() {
+    clearTimeout(idle);
+    if (!probe.on) return;
+    probe.on = false;
+    requestFrame();
+  }
   window.addEventListener(
     'pointermove',
     (e) => {
       if (e.pointerType !== 'mouse' || !fineQuery.matches) return;
+      const over = e.target instanceof Element && e.target.closest(NO_PROBE);
+      if (over) return hideProbe();
       probe.tx = e.clientX;
       probe.ty = e.clientY;
+      clearTimeout(idle);
+      idle = window.setTimeout(hideProbe, IDLE_MS);
       if (!probe.on) {
         probe.on = true;
         probe.x = e.clientX;
         probe.y = e.clientY;
         ensureXray();
+        requestFrame();
       }
       // 1 css px = 2.4 µm on this die
       if (readout) readout.textContent = `${Math.round(e.clientX * 2.4)}, ${Math.round((e.clientY + window.scrollY) * 2.4)} µm`;
@@ -179,10 +195,13 @@
     },
     { passive: true },
   );
-  document.documentElement.addEventListener('pointerleave', () => {
-    probe.on = false;
-    requestFrame();
+  // gone while the pointer is outside the window, the window loses focus, or the page scrolls
+  document.documentElement.addEventListener('pointerleave', hideProbe);
+  document.addEventListener('mouseout', (e) => {
+    if (!e.relatedTarget) hideProbe();
   });
+  window.addEventListener('blur', hideProbe);
+  window.addEventListener('scroll', hideProbe, { passive: true });
 
   // ---- lifecycle: only run while the canvas is on screen and the tab is visible ----
   new IntersectionObserver(([entry]) => {

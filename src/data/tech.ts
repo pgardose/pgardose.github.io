@@ -28,3 +28,32 @@ export function allNets(projects: { nets: string[] }[]): string[] {
   const first = [...count.keys()];
   return [...first].sort((a, b) => count.get(b)! - count.get(a)! || first.indexOf(a) - first.indexOf(b));
 }
+
+/** How many projects use each net. */
+export function netCounts(projects: { nets: string[] }[]): Map<string, number> {
+  const count = new Map<string, number>();
+  for (const p of projects) for (const n of p.nets) count.set(n, (count.get(n) ?? 0) + 1);
+  return count;
+}
+
+export const NET_KINDS = ['Languages', 'Frameworks and tools', 'AI'] as const;
+export type NetKind = (typeof NET_KINDS)[number];
+
+/** Nets that aren't a framework or tool. Anything not listed is "Frameworks and tools". */
+const KIND: Record<string, NetKind> = {
+  java: 'Languages',
+  typescript: 'Languages',
+  javascript: 'Languages',
+  python: 'Languages',
+  php: 'Languages',
+  dart: 'Languages',
+  c: 'Languages',
+  'c++': 'Languages',
+  gemini: 'AI',
+  'claude agent sdk': 'AI',
+  mcp: 'AI',
+};
+
+export function netKind(net: string): NetKind {
+  return KIND[net.toLowerCase()] ?? 'Frameworks and tools';
+}

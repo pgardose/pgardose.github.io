@@ -49,10 +49,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
               var c = document.createElement('canvas');
               webgl = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
             } catch (e) {}
+            // Phones, touch-only screens, Data Saver and low-memory devices start in the
+            // plain view. A choice the visitor saved wins either way.
+            var nav = navigator;
+            var light = '';
+            if (nav.connection && nav.connection.saveData) light = 'save-data';
+            else if (matchMedia('(max-width: 760px)').matches) light = 'small-screen';
+            else if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) light = 'touch';
+            else if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) light = 'low-memory';
             var reason = '';
             if (!webgl) reason = 'no-webgl';
             else if (pref === 'plain') reason = 'chosen';
-            else if (reduced && pref !== 'lab') reason = 'reduced-motion';
+            else if (pref !== 'lab') reason = reduced ? 'reduced-motion' : light;
             root.dataset.view = reason ? 'plain' : 'lab';
             root.dataset.reason = reason;
             // The die's boot sequence plays once per visit, never under reduced motion.

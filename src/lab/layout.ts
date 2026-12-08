@@ -1,23 +1,26 @@
 import * as THREE from 'three';
 
-/** Ring of six pedestals around the central holotable. Angle 0 faces the visitor (+z). */
+/** Ring of seven pedestals around the central holotable. Angle 0 faces the visitor (+z). */
 export const RING_RADIUS = 7;
 export const PEDESTAL_HEIGHT = 1;
 export const HOLO_Y = PEDESTAL_HEIGHT + 0.95;
 export const TABLE_SPOT = new THREE.Vector3(0, 2.75, 0);
 export const SELECTED_SCALE = 1.75;
 
+/** Evenly spaced: the front tier nearest the visitor, the back tier around the far side. */
+const STEP = 360 / 7;
 const ANGLES: Record<string, number> = {
   orrery: 0,
-  retroboard: -60,
-  'notemaster-ai': 60,
-  snapnote: 120,
-  isla: 180,
-  evertrace: -120,
+  retroboard: -STEP,
+  'notemaster-ai': STEP,
+  snapnote: 2 * STEP,
+  evertrace: -2 * STEP,
+  isla: 3 * STEP,
+  'flip-tracker': -3 * STEP,
 };
 
 export function pedestalPosition(slug: string, fallbackIndex = 0): THREE.Vector3 {
-  const deg = ANGLES[slug] ?? fallbackIndex * 60;
+  const deg = ANGLES[slug] ?? fallbackIndex * STEP;
   const a = THREE.MathUtils.degToRad(deg);
   return new THREE.Vector3(Math.sin(a) * RING_RADIUS, 0, Math.cos(a) * RING_RADIUS);
 }

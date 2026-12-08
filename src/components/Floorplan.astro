@@ -20,6 +20,9 @@ const moreCount = more.reduce((t, g) => t + g.nets.length, 0);
 /** The first front-tier project is the core block; other front-tier projects are mid blocks, back tier are peripherals. */
 const coreSlug = projects.find((p) => p.tier === 'front')?.slug;
 const sizeOf = (p: PanelProject) => (p.slug === coreSlug ? 'core' : p.tier === 'front' ? 'mid' : 'per');
+/** peripheral blocks share their row evenly on the 12-column grid: 2, 3 or 4 across, else 3 a row */
+const perCount = projects.filter((p) => sizeOf(p) === 'per').length;
+const perSpan = perCount >= 2 && perCount <= 4 ? 12 / perCount : 4;
 const shortDate = (iso: string) =>
   new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
@@ -32,7 +35,7 @@ const shortDate = (iso: string) =>
 
   <div class="floor-wrap" id="floor-wrap">
     <svg class="routes" id="routes" aria-hidden="true"></svg>
-    <ul class="floor" id="floor">
+    <ul class="floor" id="floor" style={`--per-span: ${perSpan}`}>
       {
         projects.map((p) => {
           const size = sizeOf(p);
@@ -255,7 +258,7 @@ const shortDate = (iso: string) =>
     padding: 0;
     display: grid;
     gap: 12px;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(196px, auto));
     grid-auto-rows: minmax(150px, auto);
     position: relative;
@@ -266,12 +269,14 @@ const shortDate = (iso: string) =>
     min-width: 0;
   }
   .slot.core {
-    grid-column: span 4;
+    grid-column: span 8;
     grid-row: span 2;
   }
-  .slot.mid,
+  .slot.mid {
+    grid-column: span 4;
+  }
   .slot.per {
-    grid-column: span 2;
+    grid-column: span var(--per-span, 4);
   }
 
   .blk {

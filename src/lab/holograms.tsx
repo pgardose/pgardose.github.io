@@ -391,6 +391,91 @@ export function EverTraceHolo() {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Flip Tracker: a used graphics card that flips over, fans spinning,  */
+/* with a gold price tag swinging beside it                            */
+/* ------------------------------------------------------------------ */
+const FAN_X = [-0.28, 0.28];
+
+export function FlipTrackerHolo() {
+  const card = useRef<THREE.Group>(null);
+  const fans = useRef<THREE.Group[]>([]);
+  const tag = useRef<THREE.Group>(null);
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
+    // hold, then flip half a turn: one flip every 4 seconds
+    const phase = (t % 4) / 4;
+    const flip = THREE.MathUtils.smoothstep(phase, 0.7, 1);
+    if (card.current) card.current.rotation.y = (Math.floor(t / 4) + flip) * Math.PI;
+    fans.current.forEach((f) => f && (f.rotation.z -= dt * 5));
+    if (tag.current) tag.current.rotation.z = Math.sin(t * 1.6) * 0.18;
+  });
+  return (
+    <group>
+      <group ref={card} position={[-0.12, 0, 0]}>
+        {/* the card's shroud */}
+        <mesh>
+          <boxGeometry args={[1.2, 0.46, 0.08]} />
+          <HoloMaterial opacity={0.08} />
+          <HoloEdges boost={1.3} />
+        </mesh>
+        {/* two fans, each a ring with three blades */}
+        {FAN_X.map((x, i) => (
+          <group key={x} position={[x, 0.02, 0.05]} ref={(g) => void (fans.current[i] = g!)}>
+            <mesh>
+              <ringGeometry args={[0.15, 0.17, 32]} />
+              <HoloMaterial opacity={0.7} boost={1.5} />
+            </mesh>
+            {[0, 1, 2].map((b) => (
+              <HoloLine
+                key={b}
+                points={[
+                  [0, 0, 0],
+                  [Math.cos((b * Math.PI * 2) / 3) * 0.14, Math.sin((b * Math.PI * 2) / 3) * 0.14, 0],
+                ]}
+                boost={1.4}
+              />
+            ))}
+          </group>
+        ))}
+        {/* the gold PCIe edge */}
+        <mesh position={[-0.12, -0.27, 0]}>
+          <boxGeometry args={[0.6, 0.06, 0.02]} />
+          <HoloMaterial color={EMBER} opacity={0.55} boost={1.5} />
+        </mesh>
+      </group>
+      {/* price tag on a string */}
+      <group ref={tag} position={[0.62, 0.42, 0.05]}>
+        <HoloLine
+          points={[
+            [0, 0, 0],
+            [0, -0.18, 0],
+          ]}
+          color={EMBER}
+          boost={1.2}
+          width={1}
+        />
+        <HoloLine
+          points={[
+            [0, -0.18, 0],
+            [0.1, -0.26, 0],
+            [0.1, -0.52, 0],
+            [-0.1, -0.52, 0],
+            [-0.1, -0.26, 0],
+            [0, -0.18, 0],
+          ]}
+          color={EMBER}
+          boost={1.7}
+        />
+        <mesh position={[0, -0.25, 0]}>
+          <circleGeometry args={[0.022, 12]} />
+          <HoloMaterial color={EMBER} opacity={0.9} boost={1.6} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 export const HOLOGRAMS: Record<string, () => ReactNode> = {
   orrery: OrreryHolo,
   retroboard: RetroBoardHolo,
@@ -398,6 +483,7 @@ export const HOLOGRAMS: Record<string, () => ReactNode> = {
   snapnote: SnapNoteHolo,
   isla: IslaHolo,
   evertrace: EverTraceHolo,
+  'flip-tracker': FlipTrackerHolo,
 };
 
 /** Small deterministic PRNG so the galaxy looks the same on every load. */

@@ -33,7 +33,7 @@ const privateLine = d.video ? `${d.privateNote}, watch the demo` : hero ? `${d.p
   <SiteHeader current="projects" />
   <main id="main" class="case">
     <article class="block-sec sheet" aria-labelledby="sheet-h">
-      <p class="crumbs"><a href="/#projects">All projects</a></p>
+      <p class="crumbs"><a class="tap" href="/#projects">All projects</a></p>
 
       <header class="sheet-head">
         <div>
@@ -41,7 +41,9 @@ const privateLine = d.video ? `${d.privateNote}, watch the demo` : hero ? `${d.p
           {
             d.status && (
               <p class="status">
-                {d.status}{d.updated && <Fragment>, last updated <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time></Fragment>}
+                <span>
+                  {d.status}{d.updated && <Fragment>, last updated <time datetime={isoDate(d.updated)}>{formatDate(d.updated)}</time></Fragment>}
+                </span>
               </p>
             )
           }
@@ -85,7 +87,12 @@ const privateLine = d.video ? `${d.privateNote}, watch the demo` : hero ? `${d.p
               {d.video ? (
                 <video class="media" src={d.video} muted loop playsinline controls preload="metadata" aria-label={`${d.title} demo video`} />
               ) : (
-                hero && <Image class="media media--contain" src={hero.src} alt={hero.alt} widths={[640, 960, 1440]} sizes="(max-width: 1200px) 100vw, 1200px" loading="eager" />
+                hero && (
+                  <a class="full" href={hero.src.src}>
+                    <Image class="media media--contain" src={hero.src} alt={hero.alt} widths={[640, 960, 1440]} sizes="(max-width: 1200px) 100vw, 1200px" loading="eager" />
+                    <span class="full-hint">Full size</span>
+                  </a>
+                )
               )}
             </div>
             {!d.video && hero?.caption && <figcaption>{hero.caption}</figcaption>}
@@ -107,7 +114,10 @@ const privateLine = d.video ? `${d.privateNote}, watch the demo` : hero ? `${d.p
               {rest.map((s) => (
                 <figure>
                   <div class="chamfer media-frame">
-                    <Image class="media media--contain" src={s.src} alt={s.alt} widths={[480, 960]} sizes="(max-width: 700px) 100vw, 560px" />
+                    <a class="full" href={s.src.src}>
+                      <Image class="media media--contain" src={s.src} alt={s.alt} widths={[480, 960]} sizes="(max-width: 700px) 100vw, 560px" />
+                      <span class="full-hint">Full size</span>
+                    </a>
                   </div>
                   {s.caption && <figcaption>{s.caption}</figcaption>}
                 </figure>
@@ -188,6 +198,37 @@ const privateLine = d.video ? `${d.privateNote}, watch the demo` : hero ? `${d.p
     font-family: var(--display);
     font-weight: 500;
     color: var(--gold);
+  }
+  /* screenshots link to the full-resolution file, so phones can pinch into the detail */
+  .full {
+    position: relative;
+    display: block;
+  }
+  .full-hint {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    z-index: 2;
+    font: 700 0.8125rem/1 var(--display);
+    color: var(--gold);
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--gold-deep);
+    background: rgba(5, 14, 22, 0.88);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .full:hover .full-hint,
+  .full:focus-visible .full-hint {
+    opacity: 1;
+  }
+  .full:focus-visible {
+    outline-offset: 4px;
+  }
+  /* the frames are small on phones: always say the picture opens bigger */
+  @media (max-width: 860px) {
+    .full-hint {
+      opacity: 1;
+    }
   }
   :global(.media--contain) {
     aspect-ratio: auto;

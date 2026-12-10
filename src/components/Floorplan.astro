@@ -488,6 +488,11 @@ const shortDate = (iso: string) =>
     background: rgba(7, 18, 28, 0.9);
     cursor: pointer;
   }
+  @media (pointer: coarse) {
+    .pin {
+      min-height: 44px;
+    }
+  }
   .pin:hover {
     color: var(--text);
     border-color: var(--trace);

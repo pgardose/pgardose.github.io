@@ -113,6 +113,17 @@ const [line1, line2] = profile.nameLines;
   .die-nav a:hover {
     color: var(--trace);
   }
+  /* touch: a 44px-tall hit area around each link, same look */
+  @media (pointer: coarse) {
+    .die-nav a,
+    .die-lab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
   .die-lab {
     font: 700 0.9375rem/1 var(--display);
     color: var(--trace);

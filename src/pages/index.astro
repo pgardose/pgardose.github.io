@@ -60,17 +60,17 @@ const labData: LabData = {
         <h2 class="sec-h" id="road-h">Building a GPU from scratch</h2>
         <p class="sec-p">The long project, moving down the stack. Each stage runs on real hardware before the next one starts.</p>
         <Pipeline labelledby="road-h" />
-        <p class="road-more"><a href="/about/#roadmap">Why, and what I'm working on now</a></p>
+        <p class="road-more"><a class="tap" href="/about/#roadmap">Why, and what I'm working on now</a></p>
       </section>
 
       <section class="block-sec closing" aria-labelledby="closing-h">
         <h2 class="closing-h" id="closing-h">Hiring, or building something in AI or hardware? Let's talk.</h2>
-        <Pads label="Contact" class="closing-pads" />
+        <Pads label="Contact" class="closing-pads is-wrap" />
       </section>
     </main>
     <DieZoom projects={panels} />
     <footer class="flat-footer">
-      <p>Built with Astro and React Three Fiber. <a href="/about/">About me</a></p>
+      <p>Built with Astro and React Three Fiber. <a class="tap" href="/about/">About me</a></p>
     </footer>
   </div>
 
@@ -210,13 +210,6 @@ const labData: LabData = {
   /* away from the die edge, pads have no bond wires */
   .closing :global(.closing-pads) {
     --bond: 0px;
-  }
-  /* the last row on the page wraps instead of swiping */
-  .closing :global(.pads) {
-    flex-wrap: wrap;
-    overflow: visible;
-    margin: 0;
-    padding: 0;
   }
   .flat-footer {
     margin: 0 var(--edge);
